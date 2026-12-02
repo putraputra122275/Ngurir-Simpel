@@ -488,7 +488,9 @@ let posts=readStore('cs_posts',[]);
 let profile=readStore('cs_profile',{name:'Pengguna',bio:'',wa:''});
 const OWNER_ACCOUNT_CODE='RSI-150710';
 const LEGACY_OWNER_ACCOUNT_CODES=['RSD-150710','RUSDI-150710','RUSDI - 150710'];
-const wasRegistered=localStorage.getItem('cs_registered')==='true';
+const REGISTRATION_CYCLE_KEY='cs_registration_started_20261202';
+function hasCurrentRegistration(){return localStorage.getItem(REGISTRATION_CYCLE_KEY)==='true';}
+const wasRegistered=hasCurrentRegistration();
 const isSharedAppLink=new URLSearchParams(window.location.search).get('shared')==='1';
 let isOwnerAccount=!isSharedAppLink && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
 if(isOwnerAccount){profile.id=OWNER_ACCOUNT_CODE;saveStore('cs_profile',profile);}
@@ -523,9 +525,10 @@ if(isOwnerAccount){
  profile.id=CURRENT_USER_ID;saveStore('cs_profile',profile);
 }
 pendingGroupMembers=[CURRENT_USER_ID];
-if(profile.name && profile.name!=='Pengguna' || profile.wa) localStorage.setItem('cs_registered','true');
+// Profil lokal lama tidak dihitung sebagai pendaftaran baru pada siklus yang dimulai 2 Desember 2026.
+// Status baru hanya dibuat setelah formulir pendaftaran berhasil dikirim.
 async function completeRegistration(){
- if(localStorage.getItem('cs_registered')==='true'){
+ if(hasCurrentRegistration()){
   $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
   openPage('home','BERANDA'); renderAccount();
   // Jika akun sudah ada di perangkat, coba sinkronkan lagi tanpa pendaftaran ulang.
@@ -540,7 +543,12 @@ async function completeRegistration(){
  isOwnerAccount=!isSharedAppLink && normalizedName.startsWith('rusdi');
  CURRENT_USER_ID=isOwnerAccount?OWNER_ACCOUNT_CODE:makeAccountId();
  profile.name=name; profile.wa=wa; profile.bio=profile.bio||''; profile.id=CURRENT_USER_ID;
- saveStore('cs_profile',profile); localStorage.setItem('cs_registered','true');
+ saveStore('cs_profile',profile);
+ // Pendaftaran pertama pada siklus baru membuat baris profil baru di Supabase,
+ // tanpa memakai UUID profil lama dari perangkat. Data lama di database tidak dihapus.
+ localStorage.removeItem('cs_supabase_profile_uuid');
+ localStorage.setItem(REGISTRATION_CYCLE_KEY,'true');
+ localStorage.setItem('cs_registered','true');
  updateOwnerMenu();
  // Tunggu konfirmasi Supabase; bila gagal, akun lokal tetap bisa dipakai dan pesan error ditampilkan.
  const synced=await syncProfileToSupabase();
@@ -857,30 +865,12 @@ function saveProfile(){
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='account'));
 }
 
-async function runHomeSearch(){
+function runHomeSearch(){
  const q=$('homeSearchInput').value.trim();
  friendSearchQuery=q;
  openPage('search','CARI TEMAN');
  $('friendSearchInput').value=q;
- // Tampilkan hasil lokal terlebih dahulu agar pencarian tetap terasa cepat.
  searchFriends(q);
- // Pastikan direktori akun Supabase sudah dimuat sebelum hasil dianggap final.
- // Ini memperbaiki pencarian dari Beranda saat direktori cloud belum selesai dimuat.
- try{
-  await refreshRemoteDirectories();
-  if(currentPageId==='search'){
-   $('friendSearchInput').value=q;
-   searchFriends(q);
-   if(q && !remoteSyncReady){
-    const resultBox=$('friendResults');
-    if(resultBox && !resultBox.innerText.includes('Akun tidak ditemukan')){
-     resultBox.insertAdjacentHTML('beforeend','<p class="muted">Direktori online belum dapat dimuat. Periksa koneksi internet dan izin SELECT pada tabel profiles di Supabase.</p>');
-    }
-   }
-  }
- }catch(e){
-  console.warn('Pemuatan direktori teman gagal:',e);
- }
 }
 function openFriendSearch(){
  $('friendSearchModal').classList.add('show');
@@ -1204,7 +1194,7 @@ function escapeHTML(s){
 }
 
 seedPosts();
-if(localStorage.getItem('cs_registered')!=='true'){
+if(!hasCurrentRegistration()){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  $('register').classList.add('active');
  $('normalHeader').classList.add('hidden'); $('bottomNav').classList.add('hidden');
@@ -1221,13 +1211,13 @@ renderAccount();
 updateOwnerMenu();
 if(isSharedAppLink){isOwnerAccount=false;updateOwnerMenu();}
 renderAboutApp();
-if($('friendSearchFab'))$('friendSearchFab').classList.toggle('hidden',localStorage.getItem('cs_registered')!=='true');
+if($('friendSearchFab'))$('friendSearchFab').classList.toggle('hidden',!hasCurrentRegistration());
 searchFriends('');
 renderChatList();
 (async()=>{
  try{
   await initSupabase();
-  if(localStorage.getItem('cs_registered')==='true')await syncProfileToSupabase();
+  if(hasCurrentRegistration())await syncProfileToSupabase();
   else await refreshRemoteDirectories();
  }catch(e){
   console.warn('Supabase belum siap:',e);
