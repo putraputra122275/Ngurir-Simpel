@@ -324,13 +324,18 @@ function initSupabase(){
   if(!supabaseClient){
    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   }
-  // Pencarian profil publik tidak boleh memaksa login anonim.
-  // Jika sesi sebelumnya ada, gunakan sesi itu; jika tidak, tetap lanjutkan
-  // dengan akses publishable key dan biarkan kebijakan SELECT Supabase menentukan akses.
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error)throw error;
-  const session=data?.session||null;
-  supabaseAuthUser=session?.user||null;
+  // Gunakan sesi anonim Supabase yang persisten agar UUID profil cocok dengan
+  // auth.uid() pada kebijakan RLS yang membatasi INSERT/UPDATE profil milik sendiri.
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  let session=sessionData?.session||null;
+  if(!session){
+   const result=await supabaseClient.auth.signInAnonymously();
+   if(result.error)throw result.error;
+   session=result.data?.session||null;
+  }
+  if(!session?.user?.id)throw new Error('Sesi Supabase belum tersedia. Aktifkan Anonymous Sign-Ins di Supabase Authentication.');
+  supabaseAuthUser=session.user;
   return supabaseAuthUser;
  })().catch(error=>{
   // Izinkan percobaan ulang jika koneksi atau autentikasi gagal.
@@ -372,34 +377,15 @@ async function syncProfileToSupabase(){
  }
  try{
   await initSupabase();
-  // Aplikasi ini tidak menggunakan Supabase Auth untuk pendaftaran.
-  // Karena itu, jangan mensyaratkan auth.uid() atau login anonim.
-  // Simpan UUID profil yang stabil di perangkat agar sinkronisasi berikutnya
-  // memperbarui baris yang sama, bukan membuat profil baru setiap kali.
-  let profileRowId=localStorage.getItem('cs_supabase_profile_uuid');
-  const publicId=String(CURRENT_USER_ID).trim().toUpperCase();
-  // Jika profil lama sudah ada di database tetapi UUID-nya belum tersimpan
-  // di perangkat, gunakan baris yang cocok berdasarkan public_id.
-  if(!profileRowId){
-   const existing=await supabaseClient.from(SUPABASE_TABLES.profiles)
-    .select('id').eq('public_id',publicId).maybeSingle();
-   if(existing.error)throw existing.error;
-   profileRowId=existing.data?.id||'';
-  }
-  if(!profileRowId){
-   if(window.crypto&&typeof window.crypto.randomUUID==='function'){
-    profileRowId=window.crypto.randomUUID();
-   }else{
-    profileRowId='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
-     const r=Math.random()*16|0;
-     return (c==='x'?r:(r&0x3|0x8)).toString(16);
-    });
-   }
-  }
-  localStorage.setItem('cs_supabase_profile_uuid',profileRowId);
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  supabaseAuthUser=sessionData?.session?.user||supabaseAuthUser;
+  if(!supabaseAuthUser?.id)throw new Error('Sesi Supabase belum tersedia. Aktifkan Anonymous Sign-Ins di Supabase Authentication.');
+  // UUID baris harus sama dengan auth.uid() agar sesuai dengan kebijakan RLS
+  // profil milik sendiri. public_id tetap menjadi ID publik aplikasi.
   const row={
-   id:profileRowId,
-   public_id:publicId,
+   id:supabaseAuthUser.id,
+   public_id:String(CURRENT_USER_ID).trim().toUpperCase(),
    display_name:String(profile.name).trim(),
    whatsapp:String(profile.wa||'').trim()
   };
@@ -417,9 +403,11 @@ async function syncProfileToSupabase(){
   const detail=e?.message||String(e);
   let hint='';
   if(/row-level security|permission denied|42501|401|403/i.test(detail)){
-   hint=' Periksa kebijakan RLS tabel profiles: akses INSERT/UPDATE untuk pendaftaran dan SELECT untuk pencarian harus diizinkan sesuai kebutuhan aplikasi.';
-  }else if(/duplicate key|unique constraint|conflict/i.test(detail)){
-   hint=' Periksa apakah public_id sudah dipakai akun lain; setiap ID akun harus unik.';
+   hint=' Periksa kebijakan RLS tabel profiles untuk pengguna authenticated dan pastikan INSERT/UPDATE mengizinkan id = auth.uid().';
+  }else if(/anonymous|signups not allowed|disabled/i.test(detail)){
+   hint=' Aktifkan Anonymous Sign-Ins di Supabase Authentication.';
+  }else if(/column .* does not exist|schema cache/i.test(detail)){
+   hint=' Pastikan tabel profiles memiliki kolom id (uuid), public_id, display_name, dan whatsapp.';
   }
   supabaseStatus('Sinkronisasi Supabase gagal: '+detail+hint);
   return false;
