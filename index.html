@@ -857,12 +857,30 @@ function saveProfile(){
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='account'));
 }
 
-function runHomeSearch(){
+async function runHomeSearch(){
  const q=$('homeSearchInput').value.trim();
  friendSearchQuery=q;
  openPage('search','CARI TEMAN');
  $('friendSearchInput').value=q;
+ // Tampilkan hasil lokal terlebih dahulu agar pencarian tetap terasa cepat.
  searchFriends(q);
+ // Pastikan direktori akun Supabase sudah dimuat sebelum hasil dianggap final.
+ // Ini memperbaiki pencarian dari Beranda saat direktori cloud belum selesai dimuat.
+ try{
+  await refreshRemoteDirectories();
+  if(currentPageId==='search'){
+   $('friendSearchInput').value=q;
+   searchFriends(q);
+   if(q && !remoteSyncReady){
+    const resultBox=$('friendResults');
+    if(resultBox && !resultBox.innerText.includes('Akun tidak ditemukan')){
+     resultBox.insertAdjacentHTML('beforeend','<p class="muted">Direktori online belum dapat dimuat. Periksa koneksi internet dan izin SELECT pada tabel profiles di Supabase.</p>');
+    }
+   }
+  }
+ }catch(e){
+  console.warn('Pemuatan direktori teman gagal:',e);
+ }
 }
 function openFriendSearch(){
  $('friendSearchModal').classList.add('show');
@@ -1218,4 +1236,4 @@ renderChatList();
 })();
 </script>
 </body>
-   </html>
+ </html>
