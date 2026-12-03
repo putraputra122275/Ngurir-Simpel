@@ -324,18 +324,13 @@ function initSupabase(){
   if(!supabaseClient){
    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   }
-  // Chat cloud membutuhkan auth.uid() yang stabil. Gunakan sesi tersimpan
-  // atau sesi anonim; Anonymous Sign-Ins harus diaktifkan di Supabase.
+  // Pencarian profil publik tidak boleh memaksa login anonim.
+  // Jika sesi sebelumnya ada, gunakan sesi itu; jika tidak, tetap lanjutkan
+  // dengan akses publishable key dan biarkan kebijakan SELECT Supabase menentukan akses.
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
-  let session=data?.session||null;
-  if(!session){
-   const signed=await supabaseClient.auth.signInAnonymously();
-   if(signed.error)throw new Error('Autentikasi Supabase gagal. Aktifkan Authentication > Sign In / Providers > Anonymous Sign-Ins. Detail: '+signed.error.message);
-   session=signed.data?.session||null;
-  }
+  const session=data?.session||null;
   supabaseAuthUser=session?.user||null;
-  if(!supabaseAuthUser)throw new Error('Supabase belum memberikan identitas pengguna yang valid.');
   return supabaseAuthUser;
  })().catch(error=>{
   // Izinkan percobaan ulang jika koneksi atau autentikasi gagal.
@@ -377,33 +372,55 @@ async function syncProfileToSupabase(){
  }
  try{
   await initSupabase();
-  const authId=supabaseAuthUser?.id;
-  if(!authId)throw new Error('Identitas autentikasi Supabase belum tersedia.');
+  // Aplikasi ini tidak menggunakan Supabase Auth untuk pendaftaran.
+  // Karena itu, jangan mensyaratkan auth.uid() atau login anonim.
+  // Simpan UUID profil yang stabil di perangkat agar sinkronisasi berikutnya
+  // memperbarui baris yang sama, bukan membuat profil baru setiap kali.
+  let profileRowId=localStorage.getItem('cs_supabase_profile_uuid');
   const publicId=String(CURRENT_USER_ID).trim().toUpperCase();
-  const row={id:authId,public_id:publicId,display_name:String(profile.name).trim(),whatsapp:String(profile.wa||'').trim()};
-  // UUID profil harus sama dengan auth.uid(), bukan UUID acak yang dibuat perangkat.
-  const existing=await supabaseClient.from(SUPABASE_TABLES.profiles).select('id,public_id').eq('public_id',publicId).maybeSingle();
-  if(existing.error)throw existing.error;
-  if(existing.data?.id && String(existing.data.id)!==String(authId)){
-   const migrated=await supabaseClient.from(SUPABASE_TABLES.profiles)
-    .update({id:authId,display_name:row.display_name,whatsapp:row.whatsapp})
-    .eq('public_id',publicId).select('id,public_id').maybeSingle();
-   if(migrated.error)throw new Error('Profil lama ditemukan tetapi belum dapat disambungkan ke identitas autentikasi. Periksa kebijakan UPDATE tabel profiles. Detail: '+migrated.error.message);
-   if(!migrated.data?.id)throw new Error('Profil lama tidak dapat diperbarui. Periksa kebijakan UPDATE tabel profiles.');
-  }else{
-   const {data,error}=await supabaseClient.from(SUPABASE_TABLES.profiles).upsert(row,{onConflict:'id'}).select('id,public_id,display_name,whatsapp').single();
-   if(error)throw error;
-   if(!data?.id||String(data.id)!==String(authId))throw new Error('Supabase belum mengonfirmasi ID profil autentikasi.');
+  // Jika profil lama sudah ada di database tetapi UUID-nya belum tersimpan
+  // di perangkat, gunakan baris yang cocok berdasarkan public_id.
+  if(!profileRowId){
+   const existing=await supabaseClient.from(SUPABASE_TABLES.profiles)
+    .select('id').eq('public_id',publicId).maybeSingle();
+   if(existing.error)throw existing.error;
+   profileRowId=existing.data?.id||'';
   }
-  localStorage.setItem('cs_supabase_profile_uuid',authId);
+  if(!profileRowId){
+   if(window.crypto&&typeof window.crypto.randomUUID==='function'){
+    profileRowId=window.crypto.randomUUID();
+   }else{
+    profileRowId='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+     const r=Math.random()*16|0;
+     return (c==='x'?r:(r&0x3|0x8)).toString(16);
+    });
+   }
+  }
+  localStorage.setItem('cs_supabase_profile_uuid',profileRowId);
+  const row={
+   id:profileRowId,
+   public_id:publicId,
+   display_name:String(profile.name).trim(),
+   whatsapp:String(profile.wa||'').trim()
+  };
+  const {data,error}=await supabaseClient.from(SUPABASE_TABLES.profiles)
+   .upsert(row,{onConflict:'id'})
+   .select('id,public_id,display_name,whatsapp')
+   .single();
+  if(error)throw error;
+  if(!data?.id||String(data.public_id)!==row.public_id)throw new Error('Supabase belum mengonfirmasi penyimpanan profil.');
   await refreshRemoteDirectories();
-  supabaseStatus('Profil berhasil disinkronkan. Identitas chat Supabase aktif.');
+  supabaseStatus('Profil berhasil disimpan ke Supabase dengan ID '+row.public_id+'.');
   return true;
  }catch(e){
   console.warn('Sinkronisasi profil Supabase belum berhasil:',e);
   const detail=e?.message||String(e);
   let hint='';
-  if(/row-level security|permission denied|42501|401|403/i.test(detail))hint=' Periksa kebijakan RLS tabel profiles untuk SELECT, INSERT, dan UPDATE sesuai kebutuhan aplikasi.';
+  if(/row-level security|permission denied|42501|401|403/i.test(detail)){
+   hint=' Periksa kebijakan RLS tabel profiles: akses INSERT/UPDATE untuk pendaftaran dan SELECT untuk pencarian harus diizinkan sesuai kebutuhan aplikasi.';
+  }else if(/duplicate key|unique constraint|conflict/i.test(detail)){
+   hint=' Periksa apakah public_id sudah dipakai akun lain; setiap ID akun harus unik.';
+  }
   supabaseStatus('Sinkronisasi Supabase gagal: '+detail+hint);
   return false;
  }
@@ -461,10 +478,6 @@ let directoryGroupView=false;
 let pendingGroupMembers=[];
 
 let currentChat='';
-let currentChatKey='';
-let activeChatFriend=null;
-let activeConversationId='';
-let messageRefreshInProgress=false;
 let currentCommentPost='';
 let messagesByFriend=readStore('cs_messages',{});
 let historyData=readStore('cs_history',{like:[],save:[],comment:[]});
@@ -983,12 +996,7 @@ function addFriend(id){
  searchFriends(friendSearchQuery);
  alert(person.name+' berhasil ditambahkan ke daftar teman.');
 }
-function openChatById(id){
- const f=allKnownUsers().find(x=>String(x.id)===String(id));
- if(!f){alert('Data akun belum tersedia. Coba perbarui pencarian teman.');return;}
- if(!friends.some(x=>String(x.id)===String(id))){friends.push({...f});saveStore('cs_friends',friends);renderChatList();}
- openChat(f.id);
-}
+function openChatById(id){const f=allKnownUsers().find(x=>x.id===id);if(!f)return;if(!friends.some(x=>x.id===id)){friends.push({...f});saveStore('cs_friends',friends);renderChatList()}openChat(f.name)}
 function chatFromPost(name){
  const user=allKnownUsers().find(u=>u.name===name);
  if(!user){alert('Akun pembuat postingan belum tersedia di daftar akun.');return;}
@@ -1059,7 +1067,7 @@ function openGroup(id){
 function openGroupChat(id){
  const g=readStore('cs_groups',[]).find(x=>x.id===id);if(!g)return;
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
- currentChat='group:'+id;currentChatKey=currentChat;activeChatFriend=null;activeConversationId='';$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent='Grup · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';
+ currentChat='group:'+id;$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent='Grup · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';
  $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';renderMessages();
 }
 async function copyAppLink(){
@@ -1076,8 +1084,8 @@ async function copyAppLink(){
 }
 function renderChatList(){
  $('chatFriends').innerHTML=friends.map(f=>
-  `<div class="card" onclick="openChat('${escapeHTML(f.id)}')" style="cursor:pointer">
-   <div class="row"><div class="avatar">${escapeHTML((f.name||'?')[0])}</div>
+  `<div class="card" onclick="openChat('${f.name}')" style="cursor:pointer">
+   <div class="row"><div class="avatar">${escapeHTML(f.name[0])}</div>
    <div><b>${escapeHTML(f.name)}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div><div class="muted">Buka percakapan</div></div></div>
   </div>`
  ).join('');
@@ -1107,80 +1115,129 @@ function rejectRequest(name){
  renderChatList();
 }
 
-function openChat(nameOrId){
+function openChat(name){
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
- const target=String(nameOrId??'');
- const known=allKnownUsers();
- const friend=known.find(f=>String(f.id)===target)||known.find(f=>String(f.name)===target)||{name:target,id:target,wa:''};
- activeChatFriend=friend;activeConversationId='';
- currentChat=String(friend.name||target);
- currentChatKey=String(friend.id||currentChat);
- // Migrasikan cache pesan lokal lama yang sebelumnya memakai nama sebagai kunci.
- if(!messagesByFriend[currentChatKey]&&messagesByFriend[currentChat])messagesByFriend[currentChatKey]=messagesByFriend[currentChat];
- $('chatFriendName').textContent=friend.name||currentChat;
- $('chatProfileName').textContent=friend.name||currentChat;
- $('chatProfileId').textContent='ID akun: '+(friend.id||'Belum tersedia');
+ currentChat=name;
+ const friend=allKnownUsers().find(f=>f.name===name)||{name,id:'CS-10000',wa:''};
+ $('chatFriendName').textContent=name;
+ $('chatProfileName').textContent=name;
+ $('chatProfileId').textContent='ID akun: '+friend.id;
  $('chatProfileWa').textContent='WhatsApp: '+(friend.wa||'belum ditambahkan');
- $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');
- $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';
- $('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';
+ $('normalHeader').classList.add('hidden');
+ $('normalMain').classList.add('hidden');
+ $('bottomNav').classList.remove('hidden');
+ $('bottomNav').style.display='flex';
+ $('chatScreen').classList.remove('hidden');
+ $('messageInput').value='';
+ $('messageInput').style.height='auto';
  renderMessages();
- if(friend.authId)refreshRemoteMessages(currentChatKey);
+ refreshRemoteMessages(currentChat);
 }
 function viewSales(){
  alert('Halaman jualan '+currentChat+' belum dihubungkan ke data usaha.');
 }
-function leaveChat(){goBack()}
+function leaveChat(){
+ if(activeChatRealtimeChannel&&supabaseClient){
+  try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
+  activeChatRealtimeChannel=null;
+ }
+ activeChatConversationId='';
+ goBack();
+}
+
+let activeChatConversationId='';
+let activeChatRealtimeChannel=null;
+let remoteMessageRefreshInProgress={};
+
+function getChatUserByName(chatId){
+ if(!chatId||String(chatId).startsWith('group:'))return null;
+ const name=String(chatId);
+ return allKnownUsers().find(u=>String(u.name||'')===name)||
+  friends.find(u=>String(u.name||'')===name)||null;
+}
+
+async function getVerifiedChatSession(){
+ await initSupabase();
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const authUser=data?.session?.user;
+ if(!authUser)throw new Error('Sesi Supabase Auth belum tersedia. Buka akun yang sudah terhubung dengan Supabase Auth; jangan membuat akun anonim baru karena UUID akun bisa berubah.');
+ supabaseAuthUser=authUser;
+ const ownProfile=remoteUsers.find(u=>String(u.id)===String(CURRENT_USER_ID));
+ if(!ownProfile?.authId)throw new Error('UUID akun kamu belum ditemukan di direktori Supabase. Pastikan profil sudah tersinkron.');
+ if(String(ownProfile.authId)!==String(authUser.id)){
+  throw new Error('Sesi Supabase aktif tidak cocok dengan UUID akun '+CURRENT_USER_ID+'. Jangan kirim pesan dulu; sesi dan profil perlu disamakan agar pesan tidak ditolak oleh RLS.');
+ }
+ return authUser;
+}
+
+async function getOrCreateDirectConversation(chatId){
+ const friend=getChatUserByName(chatId);
+ if(!friend)throw new Error('Data penerima tidak ditemukan. Tutup chat, lalu buka kembali dari daftar teman.');
+ const recipientUuid=friend.authId||remoteUsers.find(u=>String(u.id)===String(friend.id))?.authId;
+ if(!recipientUuid)throw new Error('UUID penerima belum ditemukan di Supabase. Pastikan teman sudah mendaftar dan profilnya tersinkron.');
+ const {data,error}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{
+  p_recipient_id:recipientUuid
+ });
+ if(error)throw error;
+ const conversationId=typeof data==='string'?data:(data?.id||data?.conversation_id||'');
+ if(!conversationId)throw new Error('Supabase tidak mengembalikan UUID percakapan.');
+ return {conversationId,friend,recipientUuid};
+}
+
+function subscribeToRemoteMessages(chatId,conversationId){
+ if(activeChatRealtimeChannel){
+  try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
+  activeChatRealtimeChannel=null;
+ }
+ activeChatConversationId=conversationId;
+ activeChatRealtimeChannel=supabaseClient
+  .channel('cs-messages-'+conversationId)
+  .on('postgres_changes',{
+   event:'INSERT',schema:'public',table:'cs_messages',
+   filter:'conversation_id=eq.'+conversationId
+  },()=>{if(currentChat===chatId)refreshRemoteMessages(chatId,true)})
+  .subscribe();
+}
 
 function renderMessages(){
- const key=currentChatKey||currentChat;
- const arr=messagesByFriend[key]||[];
+ const arr=messagesByFriend[currentChat]||[];
  $('messages').innerHTML=arr.map(m=>
-  `<div class="bubble ${m.mine?'mine':''}">${String(currentChat||'').startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}</b><br>`:''}${escapeHTML(m.text)}<span class="message-time">${escapeHTML(formatTime(m.createdAt||Date.now()))}</span></div>`
+  `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}</b><br>`:''}${escapeHTML(m.text||m.body||'')}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`
  ).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
 }
 
-async function ensureDirectConversation(){
- if(!activeChatFriend)throw new Error('Pilih teman yang benar terlebih dahulu.');
- if(!activeChatFriend.authId){
-  await refreshRemoteDirectories();
-  const match=remoteUsers.find(u=>String(u.id)===String(activeChatFriend.id));
-  if(match?.authId)activeChatFriend={...activeChatFriend,...match};
- }
- const recipientId=activeChatFriend?.authId;
- if(!recipientId)throw new Error('Akun ini belum memiliki identitas autentikasi Supabase. Akun contoh lokal tidak dapat menerima chat lintas perangkat.');
- await initSupabase();
- if(!supabaseAuthUser?.id)throw new Error('Kamu belum terhubung ke autentikasi Supabase.');
- if(String(recipientId)===String(supabaseAuthUser.id))throw new Error('Kamu tidak dapat mengirim pesan ke akun sendiri.');
- const {data,error}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{p_recipient_id:recipientId});
- if(error)throw new Error('Gagal menyiapkan percakapan. Pastikan fungsi SQL cs_get_or_create_direct_conversation sudah dibuat. Detail: '+error.message);
- const id=typeof data==='string'?data:(Array.isArray(data)?data[0]:data?.id||data?.conversation_id);
- if(!id)throw new Error('Supabase tidak mengembalikan ID percakapan.');
- activeConversationId=String(id);
- return activeConversationId;
-}
-
-async function refreshRemoteMessages(chatId){
- if(!chatId||String(chatId).startsWith('group:')||!activeChatFriend||messageRefreshInProgress)return;
- messageRefreshInProgress=true;
+async function refreshRemoteMessages(chatId,quiet=false){
+ if(!chatId||String(chatId).startsWith('group:'))return;
+ if(remoteMessageRefreshInProgress[chatId])return;
+ remoteMessageRefreshInProgress[chatId]=true;
  try{
-  await initSupabase();
-  if(!activeConversationId)await ensureDirectConversation();
+  await getVerifiedChatSession();
+  const {conversationId}=await getOrCreateDirectConversation(chatId);
   const {data,error}=await supabaseClient.from('cs_messages')
    .select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at,deleted_at')
-   .eq('conversation_id',activeConversationId).is('deleted_at',null).order('created_at',{ascending:true});
+   .eq('conversation_id',conversationId)
+   .is('deleted_at',null)
+   .order('created_at',{ascending:true});
   if(error)throw error;
-  const remote=(data||[]).map(m=>({
-   id:m.id,text:m.body||'',mine:String(m.sender_id)===String(supabaseAuthUser?.id),
-   author:String(m.sender_id)===String(supabaseAuthUser?.id)?(profile.name||'Saya'):(activeChatFriend?.name||'Teman'),
-   createdAt:m.created_at?new Date(m.created_at).getTime():Date.now(),remote:true
+  const authId=supabaseAuthUser.id;
+  messagesByFriend[chatId]=(data||[]).map(m=>({
+   id:m.id,text:m.body||'',mine:String(m.sender_id)===String(authId),
+   author:String(m.sender_id)===String(authId)?(profile.name||'Saya'):(getChatUserByName(chatId)?.name||'Teman'),
+   createdAt:m.created_at,messageType:m.message_type,attachmentUrl:m.attachment_url
   }));
-  const local=(messagesByFriend[chatId]||[]).filter(m=>!m.remote&&!m.serverId);
-  messagesByFriend[chatId]=[...local,...remote];saveStore('cs_messages',messagesByFriend);
-  if((currentChatKey||currentChat)===chatId)renderMessages();
- }catch(e){console.warn('Pesan Supabase belum dapat dimuat:',e);}
- finally{messageRefreshInProgress=false;}
+  saveStore('cs_messages',messagesByFriend);
+  if(currentChat===chatId)renderMessages();
+  if(currentChat===chatId&&activeChatConversationId!==conversationId){
+   subscribeToRemoteMessages(chatId,conversationId);
+  }
+ }catch(e){
+  console.warn('Gagal mengambil pesan dari Supabase:',e);
+  if(!quiet&&currentChat===chatId)alert('Pesan dari Supabase belum dapat dimuat: '+(e?.message||String(e)));
+ }finally{
+  remoteMessageRefreshInProgress[chatId]=false;
+ }
 }
 
 async function sendMessage(){
@@ -1188,32 +1245,42 @@ async function sendMessage(){
  const v=input.value.trim();
  if(!v||!currentChat)return;
  if(String(currentChat).startsWith('group:')){
-  (messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[])).push({text:v,mine:true,author:profile.name||'Saya',createdAt:Date.now()});
-  saveStore('cs_messages',messagesByFriend);input.value='';resizeInput(input);renderMessages();
-  alert('Pesan grup saat ini hanya tersimpan di perangkat ini. Sinkronisasi grup belum diaktifkan.');
+  alert('Pengiriman chat grup ke Supabase belum diaktifkan. Chat pribadi dapat diuji terlebih dahulu.');
   return;
  }
- if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChatKey]||[]).some(m=>m.mine)){
+ if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){
   alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');
   return;
  }
- const sendButton=document.querySelector('.send');if(sendButton)sendButton.disabled=true;
+ const sendButton=document.querySelector('.send');
+ if(sendButton)sendButton.disabled=true;
  try{
-  await initSupabase();
-  const conversationId=await ensureDirectConversation();
-  const payload={conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:v,message_type:'text',attachment_url:null};
-  const {data,error}=await supabaseClient.from('cs_messages').insert(payload)
-   .select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at,deleted_at').single();
+  await getVerifiedChatSession();
+  const {conversationId}=await getOrCreateDirectConversation(currentChat);
+  const {data,error}=await supabaseClient.from('cs_messages').insert({
+   conversation_id:conversationId,
+   sender_id:supabaseAuthUser.id,
+   body:v,
+   message_type:'text'
+  }).select('id,conversation_id,sender_id,body,message_type,created_at').single();
   if(error)throw error;
-  (messagesByFriend[currentChatKey]||(messagesByFriend[currentChatKey]=[])).push({
-   id:data.id,text:data.body||v,mine:true,author:profile.name||'Saya',
-   createdAt:data.created_at?new Date(data.created_at).getTime():Date.now(),remote:true
-  });
-  saveStore('cs_messages',messagesByFriend);input.value='';resizeInput(input);renderMessages();
+  input.value='';
+  resizeInput(input);
+  if(data){
+   const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
+   if(!arr.some(m=>m.id===data.id)){
+    arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
+   }
+   saveStore('cs_messages',messagesByFriend);
+   renderMessages();
+  }
+  await refreshRemoteMessages(currentChat,true);
  }catch(e){
-  console.error('Pengiriman pesan Supabase gagal:',e);
-  alert('Pesan belum terkirim ke penerima. '+(e?.message||'Periksa koneksi, autentikasi Supabase, fungsi percakapan, dan kebijakan RLS.'));
- }finally{if(sendButton)sendButton.disabled=false;}
+  console.error('Pesan gagal dikirim ke Supabase:',e);
+  alert('Pesan belum terkirim. '+(e?.message||String(e))+'\nPeriksa sesi Supabase, keanggotaan percakapan, dan kebijakan RLS.');
+ }finally{
+  if(sendButton)sendButton.disabled=false;
+ }
 }
 function handleEnter(e){
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}
