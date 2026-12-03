@@ -377,61 +377,111 @@ async function supabaseRequest(table,method='GET',query='',body=null){
  return data;
 }
 function supabaseStatus(message){const el=$('appLinkStatus');if(el)el.textContent=message;}
+let supabaseLastSyncError='';
 async function syncProfileToSupabase(){
  if(!CURRENT_USER_ID||!profile.name||profile.name==='Pengguna'){
+  supabaseLastSyncError='Profil belum lengkap.';
   supabaseStatus('Profil belum lengkap; sinkronisasi Supabase dilewati.');
   return false;
  }
  try{
   await initSupabase();
-  // Aplikasi ini tidak menggunakan Supabase Auth untuk pendaftaran.
-  // Karena itu, jangan mensyaratkan auth.uid() atau login anonim.
-  // Simpan UUID profil yang stabil di perangkat agar sinkronisasi berikutnya
-  // memperbarui baris yang sama, bukan membuat profil baru setiap kali.
-  let profileRowId=localStorage.getItem('cs_supabase_profile_uuid');
   const publicId=String(CURRENT_USER_ID).trim().toUpperCase();
-  // Jika profil lama sudah ada di database tetapi UUID-nya belum tersimpan
-  // di perangkat, gunakan baris yang cocok berdasarkan public_id.
-  if(!profileRowId){
-   const existing=await supabaseClient.from(SUPABASE_TABLES.profiles)
-    .select('id').eq('public_id',publicId).maybeSingle();
-   if(existing.error)throw existing.error;
-   profileRowId=existing.data?.id||'';
-  }
-  if(!profileRowId){
-   if(window.crypto&&typeof window.crypto.randomUUID==='function'){
-    profileRowId=window.crypto.randomUUID();
-   }else{
-    profileRowId='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
-     const r=Math.random()*16|0;
-     return (c==='x'?r:(r&0x3|0x8)).toString(16);
-    });
+  let {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  let authUser=sessionData?.session?.user||null;
+  if(!authUser){
+   const result=await supabaseClient.auth.signInAnonymously();
+   if(result.error){
+    const message=result.error.message||String(result.error);
+    if(/anonymous|disabled|not enabled|signups not allowed/i.test(message)){
+     throw new Error('Supabase Anonymous Sign-Ins belum dapat digunakan. Periksa Authentication → Sign In / Providers → Allow anonymous sign-ins. Detail: '+message);
+    }
+    throw result.error;
+   }
+   authUser=result.data?.user||result.data?.session?.user||null;
+   if(!authUser){
+    const current=await supabaseClient.auth.getSession();
+    if(current.error)throw current.error;
+    authUser=current.data?.session?.user||null;
    }
   }
-  localStorage.setItem('cs_supabase_profile_uuid',profileRowId);
-  const row={
-   id:profileRowId,
+  if(!authUser?.id)throw new Error('Supabase tidak memberikan UUID pengguna setelah autentikasi anonim.');
+  supabaseAuthUser=authUser;
+  const authId=String(authUser.id);
+
+  const ownProfileResult=await supabaseClient.from('profiles')
+   .select('id,public_id').eq('id',authId).maybeSingle();
+  if(ownProfileResult.error)throw ownProfileResult.error;
+  if(ownProfileResult.data && String(ownProfileResult.data.public_id).trim().toUpperCase()!==publicId){
+   throw new Error('Sesi Supabase ini sudah terhubung dengan ID akun '+ownProfileResult.data.public_id+'. Demi keamanan, profil '+publicId+' tidak ditimpa.');
+  }
+  const existingPublic=await supabaseClient.from('profiles')
+   .select('id,public_id').eq('public_id',publicId).maybeSingle();
+  if(existingPublic.error)throw existingPublic.error;
+  if(existingPublic.data && String(existingPublic.data.id)!==authId){
+   throw new Error('ID akun '+publicId+' sudah terdaftar dengan sesi Supabase berbeda. Profil lama tidak diubah; sesi akun perlu dipulihkan dengan aman.');
+  }
+
+  const ownCsResult=await supabaseClient.from('cs_profiles')
+   .select('id,account_code').eq('id',authId).maybeSingle();
+  if(ownCsResult.error)throw ownCsResult.error;
+  if(ownCsResult.data && ownCsResult.data.account_code && String(ownCsResult.data.account_code).trim().toUpperCase()!==publicId){
+   throw new Error('Sesi Supabase ini sudah terhubung dengan profil chat '+ownCsResult.data.account_code+'. Profil lama tidak ditimpa.');
+  }
+  const existingCs=await supabaseClient.from('cs_profiles')
+   .select('id,account_code').eq('account_code',publicId).maybeSingle();
+  if(existingCs.error)throw existingCs.error;
+  if(existingCs.data && String(existingCs.data.id)!==authId){
+   throw new Error('ID akun '+publicId+' sudah terhubung dengan UUID lain di cs_profiles. Profil lama tidak diubah.');
+  }
+
+  const profileRow={
+   id:authId,
    public_id:publicId,
    display_name:String(profile.name).trim(),
-   whatsapp:String(profile.wa||'').trim()
+   whatsapp:String(profile.wa||'').trim()||null
   };
-  const {data,error}=await supabaseClient.from(SUPABASE_TABLES.profiles)
-   .upsert(row,{onConflict:'id'})
+  const {data:savedProfile,error:profileError}=await supabaseClient.from('profiles')
+   .upsert(profileRow,{onConflict:'id'})
    .select('id,public_id,display_name,whatsapp')
    .single();
-  if(error)throw error;
-  if(!data?.id||String(data.public_id)!==row.public_id)throw new Error('Supabase belum mengonfirmasi penyimpanan profil.');
+  if(profileError)throw profileError;
+  if(!savedProfile?.id||String(savedProfile.id)!==authId||String(savedProfile.public_id).trim().toUpperCase()!==publicId){
+   throw new Error('Supabase belum mengonfirmasi penyimpanan profil pada tabel profiles.');
+  }
+
+  const csProfileRow={
+   id:authId,
+   account_code:publicId,
+   display_name:String(profile.name).trim(),
+   bio:String(profile.bio||''),
+   whatsapp:String(profile.wa||'').trim(),
+   updated_at:new Date().toISOString()
+  };
+  const {data:savedCsProfile,error:csProfileError}=await supabaseClient.from('cs_profiles')
+   .upsert(csProfileRow,{onConflict:'id'})
+   .select('id,account_code,display_name')
+   .single();
+  if(csProfileError)throw csProfileError;
+  if(!savedCsProfile?.id||String(savedCsProfile.id)!==authId||String(savedCsProfile.account_code).trim().toUpperCase()!==publicId){
+   throw new Error('Supabase belum mengonfirmasi penyimpanan profil pada tabel cs_profiles.');
+  }
+
+  localStorage.setItem('cs_supabase_profile_uuid',authId);
   await refreshRemoteDirectories();
-  supabaseStatus('Profil berhasil disimpan ke Supabase dengan ID '+row.public_id+'.');
+  supabaseLastSyncError='';
+  supabaseStatus('Profil berhasil disimpan ke Supabase dengan ID '+publicId+'.');
   return true;
  }catch(e){
   console.warn('Sinkronisasi profil Supabase belum berhasil:',e);
   const detail=e?.message||String(e);
+  supabaseLastSyncError=detail;
   let hint='';
   if(/row-level security|permission denied|42501|401|403/i.test(detail)){
-   hint=' Periksa kebijakan RLS tabel profiles: akses INSERT/UPDATE untuk pendaftaran dan SELECT untuk pencarian harus diizinkan sesuai kebutuhan aplikasi.';
+   hint=' Periksa kebijakan RLS tabel profiles dan cs_profiles serta pastikan sesi Auth aktif.';
   }else if(/duplicate key|unique constraint|conflict/i.test(detail)){
-   hint=' Periksa apakah public_id sudah dipakai akun lain; setiap ID akun harus unik.';
+   hint=' Periksa apakah ID akun sudah dipakai akun lain.';
   }
   supabaseStatus('Sinkronisasi Supabase gagal: '+detail+hint);
   return false;
@@ -559,7 +609,7 @@ async function completeRegistration(){
  updateOwnerMenu();
  // Tunggu konfirmasi Supabase; bila gagal, akun lokal tetap bisa dipakai dan pesan error ditampilkan.
  const synced=await syncProfileToSupabase();
- if(!synced)alert('Pendaftaran tersimpan di perangkat, tetapi belum berhasil disinkronkan ke Supabase. Periksa pesan status aplikasi dan koneksi/pengaturan Supabase. Akun tidak perlu didaftarkan ulang.');
+ if(!synced)alert('Pendaftaran tersimpan di perangkat, tetapi belum berhasil disinkronkan ke Supabase. Akun tidak perlu didaftarkan ulang.\n\nAlasan: '+(supabaseLastSyncError||'Penyebab belum diketahui')+'\n\nPerbaiki penyebab tersebut lalu buka kembali aplikasi untuk mencoba sinkronisasi.');
  $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
  openPage('home','BERANDA'); renderAccount();
 }
