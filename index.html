@@ -62,7 +62,18 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .post-date{font-size:12px;color:#8794a5;margin-top:4px}
 .comment-item{background:#f4f8ff;padding:10px;border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
 .profile-input{resize:vertical}
-.friend-search-fab{position:fixed;right:16px;bottom:82px;z-index:10001;width:52px;height:52px;border-radius:50%;background:#3478d4;color:#fff;box-shadow:0 4px 14px #26364b35;font-size:23px;display:grid;place-items:center}
+
+.chat-friend-card{position:relative;display:flex;align-items:center;gap:12px;padding:16px;margin-bottom:12px;background:#fff;border:1px solid #e0e9f3;border-radius:14px}
+.chat-friend-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
+.chat-friend-main .friend-copy{min-width:0;flex:1}
+.friend-more-wrap{position:relative;flex-shrink:0}
+.friend-more-btn{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#64748b;font-size:24px;line-height:1;cursor:pointer}
+.friend-more-btn:active,.friend-more-btn:hover{background:#edf5ff}
+.friend-more-menu{position:absolute;right:0;top:42px;z-index:10002;min-width:175px;padding:6px;background:#fff;border:1px solid #dbe5f0;border-radius:12px;box-shadow:0 8px 24px #1e293b20}
+.friend-more-menu button{display:block;width:100%;padding:11px 10px;border:0;border-radius:8px;background:#fff;text-align:left;color:#26364b;font-size:14px;cursor:pointer}
+.friend-more-menu button:hover{background:#edf5ff}
+.friend-more-menu button.danger{color:#c0392b}
+.friend-search-fab{position:fixed!important;right:16px;bottom:82px;z-index:10001;width:52px;height:52px;border-radius:50%;background:#3478d4;color:#fff;box-shadow:0 4px 14px #26364b35;font-size:25px;display:grid;place-items:center;visibility:visible;opacity:1;pointer-events:auto}
 .friend-search-modal{position:fixed;inset:0;z-index:20000;background:#172b4380;display:none;align-items:center;justify-content:center;padding:18px}
 .friend-search-modal.show{display:flex}
 .friend-search-box{width:100%;max-width:420px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #172b4340}
@@ -107,9 +118,10 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 
 <section class="page" id="home">
   <div class="row spread" style="margin-bottom:12px">
-    <input type="search" id="homeSearchInput" placeholder="Cari nama atau ID teman..." onkeydown="if(event.key==='Enter'){event.preventDefault();runHomeSearch()}" style="flex:1">
+    <input type="search" id="homeSearchInput" placeholder="Cari nama atau ID teman..." oninput="runHomeSearch()" onkeydown="if(event.key==='Enter'){event.preventDefault();runHomeSearch()}" style="flex:1">
     <button class="soft" onclick="runHomeSearch()">Cari</button>
   </div>
+  <div id="homeSearchResults"></div>
   <div id="feedPosts"></div>
   <button class="primary" onclick="openPage('create','BUAT POSTINGAN')">＋ Buat Postingan</button>
 </section>
@@ -286,7 +298,7 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
   <div class="friend-search-box" style="max-height:85vh;overflow:auto">
     <h3 id="friendSearchTitle">Cari Teman</h3>
     <p class="muted">Masukkan ID atau nama akun teman. Hasil dicari dari Supabase dan akun yang sudah tersimpan di perangkat ini.</p>
-    <input id="friendIdToAdd" type="search" placeholder="Ketik ID atau nama teman..." autocomplete="off" oninput="searchFriendSuggestions(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFriendSuggestions(this.value)}">
+    <input id="friendIdToAdd" type="search" placeholder="Masukkan ID akun lengkap..." autocomplete="off" oninput="searchFriendSuggestions(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFriendSuggestions(this.value)}">
     <div id="friendSearchStatus" class="muted" style="margin:8px 0 12px">Mulai ketik nama atau ID akun.</div>
     <div id="friendSearchResults"></div>
     <div class="friend-search-actions" style="margin-top:14px">
@@ -483,6 +495,9 @@ let messagesByFriend=readStore('cs_messages',{});
 let historyData=readStore('cs_history',{like:[],save:[],comment:[]});
 let activeHistoryType='like';
 let blockedFriends=readStore('cs_blocked',[]);
+let blockedAccountIds=readStore('cs_blocked_account_ids',[]);
+let blockEvents=readStore('cs_block_events',{});
+let openFriendMenuId='';
 let comments=readStore('cs_comments',[]);
 let posts=readStore('cs_posts',[]);
 let profile=readStore('cs_profile',{name:'Pengguna',bio:'',wa:''});
@@ -572,18 +587,35 @@ document.addEventListener('click',e=>{
 let pageHistory=[];
 let currentPageId='home';
 const pageTitles={home:'BERANDA',settings:'PENGATURAN AKUN',privacy:'PRIVASI',search:'CARI TEMAN',account:'AKUN',editAccount:'EDIT AKUN',create:'BUAT POSTINGAN',comments:'KOMENTAR',history:'RIWAYAT',aboutAccount:'TENTANG AKUN',business:'ATUR USAHA',aboutApp:'TENTANG APLIKASI',aboutUsers:'AKUN YANG SUDAH BERGABUNG',aboutGroups:'GRUP YANG SUDAH BERGABUNG',groups:'GRUP',chatList:'CHAT'};
+function syncFriendSearchFab(){
+ const fab=$('friendSearchFab');
+ if(!fab)return;
+ const loggedIn=localStorage.getItem('cs_registered')==='true';
+ // Tombol hanya tampil pada halaman daftar Chat, bukan halaman lain
+ // dan bukan ketika percakapan dengan teman sedang terbuka.
+ const chatListVisible=currentPageId==='chatList' && $('chatScreen').classList.contains('hidden');
+ const shouldShow=loggedIn && chatListVisible;
+ fab.classList.toggle('hidden',!shouldShow);
+ fab.style.display=shouldShow?'grid':'none';
+ fab.style.visibility=shouldShow?'visible':'hidden';
+ fab.style.opacity=shouldShow?'1':'0';
+ fab.style.pointerEvents=shouldShow?'auto':'none';
+}
+
 function syncBackButton(){
  const isHome=currentPageId==='home';
  $('pageBackButton').classList.toggle('hidden',isHome);
  $('pageTitle').classList.remove('hidden');
 }
 function goBack(){
+ syncFriendSearchFab();
  if(!$('chatScreen').classList.contains('hidden')){
   $('chatScreen').classList.add('hidden');$('normalHeader').classList.remove('hidden');$('normalMain').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
  }
  const prev=pageHistory.pop();
- if(prev){openPage(prev.id,prev.title,true);document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===prev.id));return;}
+ if(prev){openPage(prev.id,prev.title,true);document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===prev.id));syncFriendSearchFab();return;}
  // Tidak berpindah ke halaman lain jika memang tidak ada halaman sebelumnya.
+ syncFriendSearchFab();
 }
 function openPage(id,title,skipHistory=false){
  if(id==='aboutApp'&&(!isOwnerAccount||isSharedAppLink)){alert('Fitur Tentang Aplikasi hanya tersedia untuk pemilik aplikasi.');return;}
@@ -613,11 +645,12 @@ function openPage(id,title,skipHistory=false){
  if(id==='aboutUsers')renderAboutUsers();
  if(id==='aboutGroups')renderAboutGroups();
  if(id==='aboutApp')refreshRemoteDirectories();
- if($('friendSearchFab'))$('friendSearchFab').classList.toggle('hidden',id==='register');
+ syncFriendSearchFab();
 }
 
 function navTo(id,title,btn){
  openPage(id,title);
+ syncFriendSearchFab();
  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('bottomNav').style.visibility='visible';$('bottomNav').style.opacity='1';$('bottomNav').style.pointerEvents='auto';
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.remove('active'));
  btn.classList.add('active');
@@ -857,17 +890,82 @@ function saveProfile(){
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='account'));
 }
 
-function runHomeSearch(){
- const q=$('homeSearchInput').value.trim();
- friendSearchQuery=q;
- openPage('search','CARI TEMAN');
- $('friendSearchInput').value=q;
- searchFriends(q);
+let homeSearchRequest=0;
+async function runHomeSearch(){
+ const raw=String($('homeSearchInput')?.value||'').trim();
+ const q=raw.toLocaleUpperCase('id-ID');
+ const box=$('homeSearchResults');
+ if(!box)return;
+ const requestId=++homeSearchRequest;
+ if(!q){box.innerHTML='';return;}
+ // Untuk format ID RSI-123456, jangan tampilkan akun selama pengguna
+ // baru mengetik awalan huruf R, RS, RSI, atau tanda hubung. Mulai cari
+ // hanya setelah setidaknya satu angka diketik setelah RSI-.
+ if(/^(?:R|RS|RSI|RSI-)?$/.test(q)){
+  box.innerHTML=q
+   ? '<div class="card muted">Lanjutkan mengetik angka setelah RSI- agar akun yang cocok muncul otomatis.</div>'
+   : '';
+  return;
+ }
+ // Jika teks masih berupa awalan huruf dari format ID RSI, tahan hasil
+ // sampai karakter pertama setelah RSI- adalah angka.
+ if(/^RSI-/.test(q) && !/^RSI-\d/.test(q)){
+  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah RSI- agar akun yang cocok muncul otomatis.</div>';
+  return;
+ }
+ const unique=new Map();
+ const addUser=(u)=>{
+  if(!u||!u.id)return;
+  const id=String(u.id).trim();
+  if(!id)return;
+  const key=id.toLocaleUpperCase('id-ID');
+  const name=String(u.name||u.display_name||'Pengguna');
+  if(key.startsWith(q)||name.toLocaleUpperCase('id-ID').includes(q)){
+   unique.set(key,{...(unique.get(key)||{}),...u,id,name});
+  }
+ };
+ [...remoteUsers,...friends,...(Array.isArray(userDirectory)?userDirectory:[])].forEach(addUser);
+ addUser({name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''});
+ const renderHomeSearchResults=()=>{
+  if(requestId!==homeSearchRequest)return;
+  const results=[...unique.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  if(!results.length){box.innerHTML='<div class="card muted">Belum ada akun yang cocok.</div>';return;}
+  box.innerHTML=results.map(f=>{
+   const self=String(f.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase();
+   const isFriend=friends.some(x=>String(x.id).toUpperCase()===String(f.id).toUpperCase());
+   const action=self?'<span class="muted">Akun Anda</span>':isFriend
+    ?`<button class="soft" onclick="openUserProfile('${escapeHTML(f.id)}')">Lihat akun</button>`
+    :`<button class="primary" onclick="addFriend('${escapeHTML(f.id)}')">Tambah</button>`;
+   return `<div class="friend"><div class="avatar">${escapeHTML((f.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(f.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div></div>${action}</div>`;
+  }).join('');
+ };
+ // Tampilkan hasil lokal langsung saat pengguna mengetik, tanpa menunggu tombol Cari atau server.
+ renderHomeSearchResults();
+ try{
+  await initSupabase();
+  // Perbarui direktori dari Supabase di latar belakang sambil hasil lokal tetap langsung terlihat.
+  const {data:profileRows,error:profileError}=await supabaseClient
+   .from('profiles').select('id,public_id,display_name,whatsapp').limit(2000);
+  if(profileError)throw profileError;
+  (profileRows||[]).forEach(u=>addUser({id:u.public_id,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:'',authId:u.id}));
+  // Beberapa versi skema aplikasi menggunakan cs_profiles/account_code.
+  // Jika tabel itu tidak tersedia, hasil dari profiles tetap dipakai.
+  try{
+   const {data:csRows,error:csError}=await supabaseClient
+    .from('cs_profiles').select('id,account_code,display_name,whatsapp,bio').limit(2000);
+   if(!csError)(csRows||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.id}));
+  }catch(_ignored){}
+  remoteUsers=[...new Map([...remoteUsers,...[...unique.values()].filter(u=>String(u.id)!==String(CURRENT_USER_ID))].map(u=>[String(u.id).toUpperCase(),u])).values()];
+ }catch(e){
+  console.warn('Pencarian Beranda tidak dapat memuat direktori Supabase:',e);
+ }
+ if(requestId!==homeSearchRequest)return;
+ renderHomeSearchResults();
 }
 function openFriendSearch(){
  $('friendSearchModal').classList.add('show');
  $('friendIdToAdd').value='';
- $('friendSearchStatus').textContent='Mulai ketik nama atau ID akun.';
+ $('friendSearchStatus').textContent='Masukkan ID akun lengkap, contoh RSI-952813.';
  if($('friendSearchResults'))$('friendSearchResults').innerHTML='';
  setTimeout(()=> $('friendIdToAdd').focus(),50);
 }
@@ -876,53 +974,63 @@ function closeFriendSearch(){
 }
 let friendSuggestionRequest=0;
 async function searchFriendSuggestions(value){
- const q=String(value||'').trim();
+ const q=String(value||'').trim().toUpperCase();
  const status=$('friendSearchStatus');
  const box=$('friendSearchResults');
  const requestId=++friendSuggestionRequest;
- if(!q){status.textContent='Mulai ketik nama atau ID akun.';box.innerHTML='';return;}
- status.textContent='Mencari akun di Supabase...';
- const needle=q.toLocaleLowerCase('id-ID');
+ if(!q){status.textContent='Masukkan ID akun lengkap, contoh RSI-952813.';box.innerHTML='';return;}
+ // Tampilkan profil hanya bila seluruh ID sudah diketik. Tidak ada pencarian sebagian atau berdasarkan nama.
+ const completeId=/^(?:RSI-\d{6}|CS-\d{5}|D-\d{5})$/.test(q);
+ if(!completeId){
+  status.textContent='Ketik seluruh ID akun sampai lengkap. Profil tidak akan muncul saat ID masih sebagian.';
+  box.innerHTML='';
+  return;
+ }
+ status.textContent='Memeriksa ID akun secara tepat...';
  const localUsers=[...remoteUsers,...friends,...userDirectory,{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''}];
  const unique=new Map();
- localUsers.forEach(u=>{if(u&&u.id){const id=String(u.id).trim();unique.set(id,{...(unique.get(id)||{}),...u,id});}});
+ localUsers.forEach(u=>{if(u&&u.id&&String(u.id).trim().toUpperCase()===q){const id=String(u.id).trim().toUpperCase();unique.set(id,{...(unique.get(id)||{}),...u,id});}});
  try{
   await initSupabase();
-  // Pencarian baca tidak membutuhkan login anonim; SELECT harus diizinkan oleh RLS.
-  // Penting: public.profiles menggunakan public_id, display_name, dan whatsapp.
-  // Kolom id adalah UUID Supabase, bukan ID publik RSI-xxxxxx.
-  const safe=q.replace(/[%,()]/g,' ').trim();
-  if(safe){
-   const pattern='%'+safe+'%';
-   const [byName,byPublicId]=await Promise.all([
-    supabaseClient.from(SUPABASE_TABLES.profiles).select('id,public_id,display_name,whatsapp').ilike('display_name',pattern).limit(20),
-    supabaseClient.from(SUPABASE_TABLES.profiles).select('id,public_id,display_name,whatsapp').ilike('public_id',pattern).limit(20)
-   ]);
-   if(byName.error)throw byName.error;
-   if(byPublicId.error)throw byPublicId.error;
-   [...(byName.data||[]),...(byPublicId.data||[])].forEach(u=>{
-    if(!u||!u.public_id)return;
-    const person={id:String(u.public_id),name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:'',authId:u.id};
-    unique.set(person.id,{...(unique.get(person.id)||{}),...person});
-   });
-  }
-  remoteUsers=[...remoteUsers.filter(u=>!unique.has(String(u.id))),...([...unique.values()].filter(u=>u.authId))];
+  // Query exact-match only; never use ilike/contains for partial IDs or names.
+  const {data,error}=await supabaseClient.from(SUPABASE_TABLES.profiles)
+   .select('id,public_id,display_name,whatsapp')
+   .eq('public_id',q)
+   .limit(1);
+  if(error)throw error;
+  (data||[]).forEach(u=>{
+   if(!u||!u.public_id||String(u.public_id).trim().toUpperCase()!==q)return;
+   const person={id:String(u.public_id).trim().toUpperCase(),name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:'',authId:u.id};
+   unique.set(person.id,{...(unique.get(person.id)||{}),...person});
+  });
   if(requestId!==friendSuggestionRequest)return;
-  const results=[...unique.values()].filter(u=>String(u.id)!==String(CURRENT_USER_ID)&&(
-   String(u.name||'').toLocaleLowerCase('id-ID').includes(needle)||String(u.id||'').toLocaleLowerCase('id-ID').includes(needle)
-  )).slice(0,30);
-  if(!results.length){status.textContent='Akun belum ditemukan. Pastikan teman sudah menyelesaikan pendaftaran dan sinkronisasi Supabase.';box.innerHTML='';return;}
-  status.textContent='Ditemukan '+results.length+' akun';
-  box.innerHTML=results.map(u=>{
-   const already=friends.some(f=>String(f.id).toUpperCase()===String(u.id).toUpperCase());
-   return `<div class="friend"><div class="avatar">${escapeHTML((u.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div>${already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(u.id)}')">Tambah</button>`}</div>`;
-  }).join('');
+  const person=unique.get(q);
+  if(!person){
+   status.textContent='ID akun lengkap tidak ditemukan. Periksa kembali huruf dan angka ID tersebut.';
+   box.innerHTML='';
+   return;
+  }
+  if(String(person.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase()){
+   status.textContent='ID tersebut adalah akun kamu sendiri.';
+   box.innerHTML='';
+   return;
+  }
+  remoteUsers=[...remoteUsers.filter(u=>String(u.id||'').toUpperCase()!==q),person];
+  const already=friends.some(f=>String(f.id||'').toUpperCase()===q);
+  status.textContent='ID cocok. Profil ditemukan.';
+  box.innerHTML=`<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`}</div>`;
  }catch(e){
   if(requestId!==friendSuggestionRequest)return;
   console.warn('Pencarian teman Supabase gagal:',e);
-  status.textContent='Pencarian Supabase gagal: '+(e?.message||'Periksa koneksi, tabel profiles, dan kebijakan SELECT.');
-  const fallback=[...unique.values()].filter(u=>String(u.id)!==String(CURRENT_USER_ID)&&(String(u.name||'').toLocaleLowerCase('id-ID').includes(needle)||String(u.id||'').toLocaleLowerCase('id-ID').includes(needle)));
-  box.innerHTML=fallback.map(u=>`<div class="friend"><div class="avatar">${escapeHTML((u.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div><button class="primary" onclick="addSuggestedFriend('${escapeHTML(u.id)}')">Tambah</button></div>`).join('');
+  const person=unique.get(q);
+  if(person){
+   const already=friends.some(f=>String(f.id||'').toUpperCase()===q);
+   status.textContent='Ditemukan dari data yang tersimpan di perangkat. Supabase tidak dapat diperiksa saat ini.';
+   box.innerHTML=`<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`}</div>`;
+  }else{
+   status.textContent='Pencarian gagal terhubung ke Supabase. Periksa koneksi internet lalu coba lagi.';
+   box.innerHTML='';
+  }
  }
 }
 function addSuggestedFriend(id){
@@ -987,16 +1095,28 @@ function openUserProfile(id){
 function chatViewedUser(){if(viewedUserId)openChatById(viewedUserId)}
 
 function addFriend(id){
- const person=allKnownUsers().find(f=>f.id===id);
- if(!person){alert('Akun tidak ditemukan di daftar pengguna yang tersedia pada perangkat ini. Pencarian semua pengguna memerlukan koneksi database.');return;}
- if(friends.some(f=>f.id===id)){alert('Akun ini sudah menjadi teman.');return;}
+ const person=allKnownUsers().find(f=>String(f.id).toUpperCase()===String(id).toUpperCase())||remoteUsers.find(f=>String(f.id).toUpperCase()===String(id).toUpperCase());
+ if(!person){alert('Data akun belum tersedia. Tekan Cari kembali setelah koneksi database tersedia.');return;}
+ if(String(person.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase()){alert('Itu adalah akun kamu sendiri.');return;}
+ if(friends.some(f=>String(f.id).toUpperCase()===String(person.id).toUpperCase())){alert('Akun ini sudah menjadi teman.');return;}
  friends.push({...person});
  saveStore('cs_friends',friends);
  renderChatList();
  searchFriends(friendSearchQuery);
- alert(person.name+' berhasil ditambahkan ke daftar teman.');
+ if($('homeSearchInput')&&String($('homeSearchInput').value||'').trim())runHomeSearch();
+ alert((person.name||'Akun')+' berhasil ditambahkan ke daftar teman.');
 }
-function openChatById(id){const f=allKnownUsers().find(x=>x.id===id);if(!f)return;if(!friends.some(x=>x.id===id)){friends.push({...f});saveStore('cs_friends',friends);renderChatList()}openChat(f.name)}
+function openChatById(id){
+ const key=String(id);
+ 
+ const f=friends.find(x=>String(x.id)===key)||allKnownUsers().find(x=>String(x.id)===key);
+ if(!f)return;
+ if(!friends.some(x=>String(x.id)===key)){friends.push({...f});saveStore('cs_friends',friends);renderChatList()}
+ openChat(f.name);
+ const localFriend=friends.find(x=>String(x.id)===key)||f;
+ $('chatFriendName').textContent=localFriend.nickname||localFriend.name;
+ $('chatProfileName').textContent=localFriend.nickname||localFriend.name;
+}
 function chatFromPost(name){
  const user=allKnownUsers().find(u=>u.name===name);
  if(!user){alert('Akun pembuat postingan belum tersedia di daftar akun.');return;}
@@ -1083,14 +1203,73 @@ async function copyAppLink(){
  }
 }
 function renderChatList(){
- $('chatFriends').innerHTML=friends.map(f=>
-  `<div class="card" onclick="openChat('${f.name}')" style="cursor:pointer">
-   <div class="row"><div class="avatar">${escapeHTML(f.name[0])}</div>
-   <div><b>${escapeHTML(f.name)}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div><div class="muted">Buka percakapan</div></div></div>
-  </div>`
- ).join('');
+ $('chatFriends').innerHTML=friends.map(f=>{
+  const id=String(f.id||'');
+  const displayName=f.nickname||f.name||'Pengguna';
+  const isBlocked=blockedAccountIds.map(String).includes(id);
+  const menuOpen=openFriendMenuId===id;
+  return `<div class="chat-friend-card">
+   <div class="chat-friend-main" onclick="openChatById('${escapeHTML(id)}')">
+    <div class="avatar">${escapeHTML(displayName.charAt(0).toUpperCase())}</div>
+    <div class="friend-copy"><b>${escapeHTML(displayName)}</b><div class="muted">ID akun: ${escapeHTML(id)}</div><div class="muted">${isBlocked?'Akun diblokir': 'Buka percakapan'}</div></div>
+   </div>
+   <div class="friend-more-wrap"><button class="friend-more-btn" aria-label="Menu teman" title="Menu teman" onclick="event.stopPropagation();toggleFriendMenu('${escapeHTML(id)}')">⋮</button>
+    ${menuOpen?`<div class="friend-more-menu">
+      <button onclick="event.stopPropagation();closeFriendMenu();openUserProfile('${escapeHTML(id)}')">Lihat akun</button>
+      <button onclick="event.stopPropagation();renameFriend('${escapeHTML(id)}')">Ubah nama akun</button>
+      <button class="danger" onclick="event.stopPropagation();${isBlocked?`unblockFriend('${escapeHTML(id)}')`:`blockFriend('${escapeHTML(id)}')`}">${isBlocked?'Buka blokir akun':'Blokir akun'}</button>
+      <button class="danger" onclick="event.stopPropagation();deleteFriend('${escapeHTML(id)}')">Hapus akun dari Chat</button>
+    </div>`:''}
+   </div>
+  </div>`;
+ }).join('')||'<div class="card muted">Belum ada teman. Tekan tombol pencarian untuk menambahkan teman.</div>';
  renderRequests();
 }
+function toggleFriendMenu(id){openFriendMenuId=openFriendMenuId===String(id)?'':String(id);renderChatList()}
+function closeFriendMenu(){openFriendMenuId='';renderChatList()}
+function renameFriend(id){
+ const f=friends.find(x=>String(x.id)===String(id));if(!f)return;
+ const current=f.nickname||f.name||'';
+ const next=prompt('Masukkan nama panggilan untuk teman ini. Perubahan hanya terlihat di perangkat kamu:',current);
+ if(next===null)return;
+ const clean=next.trim();
+ if(!clean){alert('Nama tidak boleh kosong.');return;}
+ f.nickname=clean;
+ saveStore('cs_friends',friends);
+ openFriendMenuId='';renderChatList();
+}
+function addBlockEvent(id,type){
+ const key=String(id);
+ if(!Array.isArray(blockEvents[key]))blockEvents[key]=[];
+ blockEvents[key].push({type,at:Date.now()});
+ blockEvents[key].sort((a,b)=>a.at-b.at);
+ saveStore('cs_block_events',blockEvents);
+}
+function blockFriend(id){
+ const key=String(id);
+ if(!blockedAccountIds.map(String).includes(key)){blockedAccountIds.push(key);addBlockEvent(key,'blocked');}
+ saveStore('cs_blocked_account_ids',blockedAccountIds);
+ openFriendMenuId='';renderChatList();
+ if(currentChat && String(getChatUserByName(currentChat)?.id||'')===key)renderMessages();
+ alert('Akun diblokir. Riwayat chat lama tetap ada. Pesan baru dari akun ini selama diblokir akan disembunyikan pada akunmu. Status blokir saat ini tersimpan di perangkat ini.');
+}
+function unblockFriend(id){
+ const key=String(id);
+ if(blockedAccountIds.map(String).includes(key))addBlockEvent(key,'unblocked');
+ blockedAccountIds=blockedAccountIds.filter(x=>String(x)!==key);
+ saveStore('cs_blocked_account_ids',blockedAccountIds);
+ openFriendMenuId='';renderChatList();
+ if(currentChat && String(getChatUserByName(currentChat)?.id||'')===key)renderMessages();
+ alert('Blokir akun telah dibuka. Riwayat chat lama tetap ada.');
+}
+function deleteFriend(id){
+ const f=friends.find(x=>String(x.id)===String(id));if(!f)return;
+ if(!confirm(`Hapus ${f.nickname||f.name||'akun ini'} dari daftar Chat di perangkat ini? Akun orang tersebut dan riwayat di Supabase tidak akan dihapus.`))return;
+ friends=friends.filter(x=>String(x.id)!==String(id));
+ saveStore('cs_friends',friends);
+ openFriendMenuId='';renderChatList();
+}
+
 function renderRequests(){
  const pending=Object.keys(chatRequests).filter(name=>chatRequests[name]?.status==='pending');
  $('chatRequests').innerHTML=pending.map(name=>
@@ -1128,6 +1307,8 @@ function openChat(name){
  $('bottomNav').classList.remove('hidden');
  $('bottomNav').style.display='flex';
  $('chatScreen').classList.remove('hidden');
+ // Tombol Cari Teman disembunyikan saat percakapan dibuka.
+ syncFriendSearchFab();
  $('messageInput').value='';
  $('messageInput').style.height='auto';
  renderMessages();
@@ -1202,9 +1383,21 @@ function subscribeToRemoteMessages(chatId,conversationId){
 
 function renderMessages(){
  const arr=messagesByFriend[currentChat]||[];
- $('messages').innerHTML=arr.map(m=>
-  `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}</b><br>`:''}${escapeHTML(m.text||m.body||'')}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`
- ).join('');
+ const friend=getChatUserByName(currentChat);
+ const friendId=String(friend?.id||'');
+ const events=Array.isArray(blockEvents[friendId])?blockEvents[friendId]:[];
+ const timeline=[
+  ...arr.map(m=>({kind:'message',at:new Date(m.createdAt||m.created_at||Date.now()).getTime(),item:m})),
+  ...events.map((e,i)=>({kind:'event',at:Number(e.at)||0,item:e,index:i}))
+ ].sort((a,b)=>a.at-b.at||(a.kind==='event'?-1:1));
+ $('messages').innerHTML=timeline.map(entry=>{
+  if(entry.kind==='event'){
+   const text=entry.item.type==='blocked'?'Akun ini sudah diblokir.':'Blokir akun ini telah dibuka.';
+   return `<div class="muted" style="text-align:center;padding:9px 12px;background:#fff;border:1px solid #e0e9f3;border-radius:10px">${text}<span class="message-time" style="display:block">${escapeHTML(formatTime(entry.at))}</span></div>`;
+  }
+  const m=entry.item;
+  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${escapeHTML(m.text||m.body||'')}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
+ }).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
 }
 
@@ -1222,11 +1415,23 @@ async function refreshRemoteMessages(chatId,quiet=false){
    .order('created_at',{ascending:true});
   if(error)throw error;
   const authId=supabaseAuthUser.id;
-  messagesByFriend[chatId]=(data||[]).map(m=>({
-   id:m.id,text:m.body||'',mine:String(m.sender_id)===String(authId),
-   author:String(m.sender_id)===String(authId)?(profile.name||'Saya'):(getChatUserByName(chatId)?.name||'Teman'),
-   createdAt:m.created_at,messageType:m.message_type,attachmentUrl:m.attachment_url
-  }));
+  const friend=getChatUserByName(chatId);
+  const friendPublicId=String(friend?.id||'');
+  const events=Array.isArray(blockEvents[friendPublicId])?blockEvents[friendPublicId]:[];
+  messagesByFriend[chatId]=(data||[])
+   // Riwayat sebelum blokir tetap tampil; pesan masuk selama masa blokir disembunyikan.
+   .filter(m=>{
+    if(String(m.sender_id)===String(authId))return true;
+    const messageTime=new Date(m.created_at).getTime();
+    let blocked=false;
+    for(const ev of events){if(Number(ev.at)<=messageTime)blocked=ev.type==='blocked';}
+    return !blocked;
+   })
+   .map(m=>({
+    id:m.id,text:m.body||'',mine:String(m.sender_id)===String(authId),
+    author:String(m.sender_id)===String(authId)?(profile.name||'Saya'):(getChatUserByName(chatId)?.name||'Teman'),
+    createdAt:m.created_at,messageType:m.message_type,attachmentUrl:m.attachment_url
+   }));
   saveStore('cs_messages',messagesByFriend);
   if(currentChat===chatId)renderMessages();
   if(currentChat===chatId&&activeChatConversationId!==conversationId){
@@ -1313,7 +1518,7 @@ renderAccount();
 updateOwnerMenu();
 if(isSharedAppLink){isOwnerAccount=false;updateOwnerMenu();}
 renderAboutApp();
-if($('friendSearchFab'))$('friendSearchFab').classList.toggle('hidden',localStorage.getItem('cs_registered')!=='true');
+syncFriendSearchFab();
 searchFriends('');
 renderChatList();
 (async()=>{
