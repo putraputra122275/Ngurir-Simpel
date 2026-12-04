@@ -260,6 +260,9 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
     <h3 style="margin-top:0" id="shoppingPlaceEditorTitle">Tambah Usaha</h3>
     <label>Nama tempat usaha</label>
     <input id="shoppingPlaceName" type="text" placeholder="Contoh: Royal" style="margin:7px 0 10px">
+    <label>Akun penerima pesanan tambahan (opsional)</label>
+    <input id="shoppingPlaceReceiver" type="text" placeholder="Contoh: RSI-952813" autocomplete="off" style="margin:7px 0 6px">
+    <p class="muted">Jika diisi, pesanan pelanggan akan dikirim ke akun pemilik usaha dan akun penerima tambahan ini. Kosongkan jika pesanan hanya masuk ke pemilik usaha.</p>
     <button class="primary" onclick="saveShoppingPlace()">Simpan Usaha</button>
     <button class="soft" id="cancelPlaceEdit" onclick="cancelShoppingPlaceEdit()" style="margin-left:5px">Batal</button>
   </div>
@@ -1661,7 +1664,7 @@ function createShoppingId(){
 async function fetchShoppingPlaces(ownerCode){
  await initSupabase();
  const {data,error}=await supabaseClient.from('cs_shopping_places')
-  .select('id,owner_id,owner_account_code,name,menus,created_at,updated_at')
+  .select('id,owner_id,owner_account_code,name,menus,receiver_account_code,created_at,updated_at')
   .eq('owner_account_code',String(ownerCode||'').trim().toUpperCase())
   .order('created_at',{ascending:true});
  if(error)throw error;
@@ -1691,6 +1694,7 @@ function showShoppingPlaceForm(){
  editingShoppingPlaceId='';
  $('shoppingPlaceEditorTitle').textContent='Tambah Usaha';
  $('shoppingPlaceName').value='';
+ $('shoppingPlaceReceiver').value='';
  $('shoppingPlaceEditor').classList.remove('hidden');
  $('shoppingPlaceName').focus();
 }
@@ -1721,17 +1725,25 @@ function fillShoppingPlaceSelect(){
 }
 async function saveShoppingPlace(){
  const name=$('shoppingPlaceName').value.trim();
+ const receiverCode=$('shoppingPlaceReceiver').value.trim().toUpperCase();
  if(!name){shoppingStatus('shoppingPlaceStatus','Nama tempat belanja wajib diisi.');return;}
+ if(receiverCode && !/^RSI-\d{6}$/.test(receiverCode)){shoppingStatus('shoppingPlaceStatus','Format ID penerima harus seperti RSI-952813.');return;}
  try{
   await getVerifiedChatSession();
+  await refreshRemoteDirectories();
   const authId=activeAuthId();
   if(!authId)throw new Error('Sesi Supabase belum tersedia. Masuk ulang dan pastikan profil tersinkron.');
-  const payload={name,menus:[],owner_id:authId};
+  if(receiverCode){
+   const receiver=remoteUsers.find(u=>String(u.id||'').trim().toUpperCase()===receiverCode);
+   if(!receiver||!receiver.authId)throw new Error('Akun penerima '+receiverCode+' belum ditemukan di direktori Supabase. Pastikan akun tersebut sudah terdaftar dan profilnya tersinkron.');
+   if(receiverCode===String(CURRENT_USER_ID).trim().toUpperCase())throw new Error('Akun penerima tambahan tidak boleh sama dengan akun pemilik usaha.');
+  }
+  const payload={name,menus:[],owner_id:authId,receiver_account_code:receiverCode||null};
   if(editingShoppingPlaceId){
    const old=myShoppingPlaces.find(p=>p.id===editingShoppingPlaceId);
    if(!old)throw new Error('Tempat belanja yang diedit tidak ditemukan.');
    payload.menus=old.menus||[];
-   const {error}=await supabaseClient.from('cs_shopping_places').update({name,menus:payload.menus}).eq('id',editingShoppingPlaceId).eq('owner_id',authId);
+   const {error}=await supabaseClient.from('cs_shopping_places').update({name,menus:payload.menus,receiver_account_code:payload.receiver_account_code}).eq('id',editingShoppingPlaceId).eq('owner_id',authId);
    if(error)throw error;
   }else{
    payload.id=createShoppingId();
@@ -1740,6 +1752,7 @@ async function saveShoppingPlace(){
   }
   editingShoppingPlaceId='';
   $('shoppingPlaceName').value='';
+  $('shoppingPlaceReceiver').value='';
   $('shoppingPlaceEditor').classList.add('hidden');
   await loadMyShoppingPlaces();
   shoppingStatus('shoppingPlaceStatus','Tempat belanja berhasil disimpan ke Supabase.');
@@ -1747,11 +1760,11 @@ async function saveShoppingPlace(){
 }
 function editShoppingPlace(id){
  const p=myShoppingPlaces.find(x=>x.id===id);if(!p)return;
- hideShoppingEditors();editingShoppingPlaceId=id;$('shoppingPlaceEditorTitle').textContent='Edit Usaha';$('shoppingPlaceName').value=p.name||'';
+ hideShoppingEditors();editingShoppingPlaceId=id;$('shoppingPlaceEditorTitle').textContent='Edit Usaha';$('shoppingPlaceName').value=p.name||'';$('shoppingPlaceReceiver').value=p.receiver_account_code||'';
  $('shoppingPlaceEditor').classList.remove('hidden');$('shoppingPlaceName').focus();$('shoppingPlaceEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelShoppingPlaceEdit(){
- editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceEditor').classList.add('hidden');
+ editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceReceiver').value='';$('shoppingPlaceEditor').classList.add('hidden');
 }
 async function deleteShoppingPlace(id){
  if(!confirm('Hapus tempat belanja ini beserta seluruh menunya?'))return;
@@ -1942,6 +1955,22 @@ function changeSalesQty(key,delta){
  // Perbarui isi menu langsung tanpa memuat ulang halaman atau menampilkan layar loading.
  if(currentSalesPlace)renderSalesMenu(currentSalesPlace);
 }
+async function sendOrderSummaryToAccount(accountCode,summary){
+ const code=String(accountCode||'').trim().toUpperCase();
+ const recipient=remoteUsers.find(u=>String(u.id||'').trim().toUpperCase()===code);
+ if(!recipient||!recipient.authId)throw new Error('UUID akun penerima '+code+' belum ditemukan di direktori Supabase.');
+ const {data:conversationData,error:conversationError}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{
+  p_recipient_id:recipient.authId
+ });
+ if(conversationError)throw conversationError;
+ const conversationId=typeof conversationData==='string'?conversationData:(conversationData?.id||conversationData?.conversation_id||'');
+ if(!conversationId)throw new Error('Supabase tidak mengembalikan UUID percakapan untuk '+code+'.');
+ const {error:messageError}=await supabaseClient.from('cs_messages').insert({
+  conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'
+ });
+ if(messageError)throw messageError;
+ return recipient;
+}
 async function sendSalesOrder(){
  const place=currentSalesPlace;
  const orderLines=getSalesOrderLines(place);
@@ -1952,13 +1981,31 @@ async function sendSalesOrder(){
  }
  const total=orderLines.reduce((sum,line)=>sum+line.subtotal,0);
  const friend=getCurrentChatFriend();
- const summary=['🛍️ PESANAN BARU',`Tempat usaha: ${place.name}`,'',...orderLines.map((line,i)=>`${i+1}. ${line.name}${line.variant?' — '+line.variant:''}\n   ${line.qty} × ${formatRupiah(line.price)} = ${formatRupiah(line.subtotal)}`),'',`TOTAL: ${formatRupiah(total)}`,'','Pesanan dikirim melalui Chat Saya.'].join('\n');
+ const customerName=String(profile.name||'Pelanggan').trim();
+ const summary=[
+  `Pesanan dari: ${customerName}`,
+  `Tempat belanja: ${place.name}`,
+  '',
+  'Pesanan:',
+  '',
+  ...orderLines.flatMap((line,i)=>[
+   `${i+1}. ${line.name}${line.variant?' — '+line.variant:''}`,
+   `   Jumlah: ${line.qty}`,
+   `   Harga: ${formatRupiah(line.subtotal)}`,
+   ''
+  ]),
+  `Total: ${formatRupiah(total)}`
+ ].join('\n');
  const button=$('salesMenuContent').querySelector('button.primary');
  const status=$('salesOrderStatus');
  if(button)button.disabled=true;
- if(status)status.textContent='Mengirim ringkasan pesanan ke chat...';
+ if(status)status.textContent='Mengirim pesanan ke pemilik usaha...';
  try{
   await getVerifiedChatSession();
+  await refreshRemoteDirectories();
+  const ownerCode=String(selectedSalesOwnerCode||friend?.id||'').trim().toUpperCase();
+  if(!ownerCode)throw new Error('ID akun pemilik usaha tidak ditemukan.');
+  // Kirim ke pemilik usaha melalui percakapan yang sedang dibuka.
   const {conversationId}=await getOrCreateDirectConversation(currentChat);
   const {data,error}=await supabaseClient.from('cs_messages').insert({
    conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'
@@ -1967,14 +2014,22 @@ async function sendSalesOrder(){
   const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
   if(data&&!arr.some(m=>m.id===data.id))arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
   saveStore('cs_messages',messagesByFriend);
-  // Kembali ke percakapan agar pengirim langsung melihat ringkasan yang terkirim.
+  // Kirim ringkasan yang sama ke penerima tambahan, jika sudah diatur.
+  const receiverCode=String(place.receiver_account_code||'').trim().toUpperCase();
+  let receiverSent=false;
+  if(receiverCode&&receiverCode!==ownerCode&&receiverCode!==String(CURRENT_USER_ID).trim().toUpperCase()){
+   await sendOrderSummaryToAccount(receiverCode,summary);
+   receiverSent=true;
+  }
   pageHistory=pageHistory.filter(p=>p.id!=='salesPlaces'&&p.id!=='salesMenu');
   currentPageId='chatList';
   $('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');
   $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';
   renderMessages();
   await refreshRemoteMessages(currentChat,true);
-  alert('Ringkasan pesanan berhasil dikirim ke chat '+(friend?.name||'penjual')+'.');
+  alert(receiverSent
+   ?'Pesanan berhasil dikirim ke '+(friend?.name||'pemilik usaha')+' dan akun penerima tambahan '+receiverCode+'.'
+   :'Pesanan berhasil dikirim ke '+(friend?.name||'pemilik usaha')+'.');
  }catch(e){
   console.error('Pesanan gagal dikirim:',e);
   if(status)status.textContent='Pesanan belum terkirim: '+(e?.message||String(e));
@@ -1982,7 +2037,6 @@ async function sendSalesOrder(){
   if(button)button.disabled=false;
  }
 }
-
 function leaveChat(){
  if(activeChatRealtimeChannel&&supabaseClient){
   try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
@@ -2212,4 +2266,4 @@ renderChatList();
 })();
 </script>
 </body>
-     </html>
+ </html>
