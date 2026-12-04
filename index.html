@@ -1641,6 +1641,7 @@ function openChat(name){
 let myShoppingPlaces=[];
 let selectedSalesOwnerCode='';
 let selectedSalesPlaceId='';
+let currentSalesPlace=null;
 let editingShoppingPlaceId='';
 let editingShoppingMenuId='';
 let salesQuantities={};
@@ -1887,38 +1888,101 @@ async function viewSales(){
 }
 async function openSalesPlace(placeId){
  selectedSalesPlaceId=placeId;
+ currentSalesPlace=null;
  openPage('salesMenu','MENU JUALAN');
  $('salesMenuContent').innerHTML='<div class="card muted">Memuat menu...</div>';
  try{
   const places=await fetchShoppingPlaces(selectedSalesOwnerCode);
   const place=places.find(p=>p.id===placeId);
   if(!place)throw new Error('Tempat belanja tidak ditemukan atau sudah dihapus.');
+  currentSalesPlace=place;
   renderSalesMenu(place);
  }catch(e){$('salesMenuContent').innerHTML='<div class="card">'+escapeHTML(e?.message||String(e))+'</div>';}
 }
+function getSalesOrderLines(place){
+ const lines=[];
+ (place?.menus||[]).forEach(menu=>{
+  if(menu.type==='none'){
+   const key=menu.id+'::single';
+   const qty=Number(salesQuantities[key]||0);
+   if(qty>0)lines.push({name:menu.name,variant:'',qty,price:Number(menu.price)||0,subtotal:qty*(Number(menu.price)||0)});
+  }else{
+   (menu.variants||[]).forEach((v,i)=>{
+    const key=menu.id+'::'+i;
+    const qty=Number(salesQuantities[key]||0);
+    if(qty>0)lines.push({name:menu.name,variant:v.name||'',qty,price:Number(v.price)||0,subtotal:qty*(Number(v.price)||0)});
+   });
+  }
+ });
+ return lines;
+}
 function renderSalesMenu(place){
+ currentSalesPlace=place;
  let html=`<div class="card"><button class="soft" onclick="viewSales()">← Daftar Tempat Belanja</button><h3>${escapeHTML(place.name)}</h3><div class="muted">Pilih menu atau varian, lalu atur jumlah pesanan.</div></div>`;
- let total=0;
  const lines=[];
  (place.menus||[]).forEach(menu=>{
   if(menu.type==='none'){
-   const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);total+=qty*Number(menu.price||0);
-   lines.push(`<div class="shopping-menu-row"><div class="row spread"><div style="flex:1;min-width:0"><b>${escapeHTML(menu.name)}</b><div class="muted">${formatRupiah(menu.price)}</div></div><div class="qty-control"><button onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div></div>`);
+   const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);
+   lines.push(`<div class="shopping-menu-row"><div class="row spread"><div style="flex:1;min-width:0"><b>${escapeHTML(menu.name)}</b><div class="muted">${formatRupiah(menu.price)}</div></div><div class="qty-control"><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div></div>`);
   }else{
    const vars=menu.variants||[];
    lines.push(`<div class="shopping-menu-row"><b>${escapeHTML(menu.name)}</b>${vars.map((v,i)=>{
-    const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);total+=qty*Number(v.price||0);
-    return `<div class="row spread" style="padding:9px 0;gap:8px"><div style="flex:1;min-width:0"><div>${escapeHTML(v.name)}</div><div class="muted">${formatRupiah(v.price)}</div></div><div class="qty-control"><button onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div>`;
+    const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);
+    return `<div class="row spread" style="padding:9px 0;gap:8px"><div style="flex:1;min-width:0"><div>${escapeHTML(v.name)}</div><div class="muted">${formatRupiah(v.price)}</div></div><div class="qty-control"><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div>`;
    }).join('')}</div>`);
   }
  });
- html+=`<div class="card">${lines.join('')||'<p class="muted">Belum ada menu di tempat ini.</p>'}<div class="row spread" style="border-top:1px solid #dce6f2;padding-top:14px;margin-top:10px"><b>Total pesanan</b><b>${formatRupiah(total)}</b></div><p class="muted">Jumlah dan total ini dihitung di halaman pelanggan. Fitur ini belum mengirim pesanan kepada penjual.</p></div>`;
+ const orderLines=getSalesOrderLines(place);
+ const total=orderLines.reduce((sum,line)=>sum+line.subtotal,0);
+ html+=`<div class="card">${lines.join('')||'<p class="muted">Belum ada menu di tempat ini.</p>'}<div class="row spread" style="border-top:1px solid #dce6f2;padding-top:14px;margin-top:10px"><b>Total pesanan</b><b>${formatRupiah(total)}</b></div><button class="primary" style="width:100%;margin-top:14px" onclick="sendSalesOrder()" ${orderLines.length?'':'disabled'}>Kirim Pesanan</button><div class="muted" id="salesOrderStatus" style="margin-top:9px"></div></div>`;
  $('salesMenuContent').innerHTML=html;
 }
 function changeSalesQty(key,delta){
  salesQuantities[key]=Math.max(0,Number(salesQuantities[key]||0)+delta);
- openSalesPlace(selectedSalesPlaceId);
+ // Perbarui isi menu langsung tanpa memuat ulang halaman atau menampilkan layar loading.
+ if(currentSalesPlace)renderSalesMenu(currentSalesPlace);
 }
+async function sendSalesOrder(){
+ const place=currentSalesPlace;
+ const orderLines=getSalesOrderLines(place);
+ if(!place||!orderLines.length){alert('Pilih minimal satu menu sebelum mengirim pesanan.');return;}
+ if(!currentChat||String(currentChat).startsWith('group:')){alert('Pesanan hanya dapat dikirim melalui chat pribadi penjual.');return;}
+ if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){
+  alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return;
+ }
+ const total=orderLines.reduce((sum,line)=>sum+line.subtotal,0);
+ const friend=getCurrentChatFriend();
+ const summary=['🛍️ PESANAN BARU',`Tempat usaha: ${place.name}`,'',...orderLines.map((line,i)=>`${i+1}. ${line.name}${line.variant?' — '+line.variant:''}\n   ${line.qty} × ${formatRupiah(line.price)} = ${formatRupiah(line.subtotal)}`),'',`TOTAL: ${formatRupiah(total)}`,'','Pesanan dikirim melalui Chat Saya.'].join('\n');
+ const button=$('salesMenuContent').querySelector('button.primary');
+ const status=$('salesOrderStatus');
+ if(button)button.disabled=true;
+ if(status)status.textContent='Mengirim ringkasan pesanan ke chat...';
+ try{
+  await getVerifiedChatSession();
+  const {conversationId}=await getOrCreateDirectConversation(currentChat);
+  const {data,error}=await supabaseClient.from('cs_messages').insert({
+   conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'
+  }).select('id,conversation_id,sender_id,body,message_type,created_at').single();
+  if(error)throw error;
+  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
+  if(data&&!arr.some(m=>m.id===data.id))arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
+  saveStore('cs_messages',messagesByFriend);
+  // Kembali ke percakapan agar pengirim langsung melihat ringkasan yang terkirim.
+  pageHistory=pageHistory.filter(p=>p.id!=='salesPlaces'&&p.id!=='salesMenu');
+  currentPageId='chatList';
+  $('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');
+  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';
+  renderMessages();
+  await refreshRemoteMessages(currentChat,true);
+  alert('Ringkasan pesanan berhasil dikirim ke chat '+(friend?.name||'penjual')+'.');
+ }catch(e){
+  console.error('Pesanan gagal dikirim:',e);
+  if(status)status.textContent='Pesanan belum terkirim: '+(e?.message||String(e));
+  alert('Pesanan belum terkirim. '+(e?.message||String(e)));
+  if(button)button.disabled=false;
+ }
+}
+
 function leaveChat(){
  if(activeChatRealtimeChannel&&supabaseClient){
   try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
@@ -1946,8 +2010,21 @@ async function getVerifiedChatSession(){
  const authUser=data?.session?.user;
  if(!authUser)throw new Error('Sesi Supabase Auth belum tersedia. Buka akun yang sudah terhubung dengan Supabase Auth; jangan membuat akun anonim baru karena UUID akun bisa berubah.');
  supabaseAuthUser=authUser;
- const ownProfile=remoteUsers.find(u=>String(u.id)===String(CURRENT_USER_ID));
- if(!ownProfile?.authId)throw new Error('UUID akun kamu belum ditemukan di direktori Supabase. Pastikan profil sudah tersinkron.');
+ // Muat ulang direktori sebelum memeriksa profil agar data remoteUsers yang lama
+ // atau belum sempat dimuat tidak langsung menyebabkan pesanan ditolak.
+ await refreshRemoteDirectories();
+ let ownProfile=remoteUsers.find(u=>String(u.id).trim().toUpperCase()===String(CURRENT_USER_ID).trim().toUpperCase());
+ // Jika profil belum ada di direktori, coba sinkronkan profil lokal akun aktif dengan
+ // pemeriksaan kecocokan UUID yang sudah ada di syncProfileToSupabase().
+ if(!ownProfile?.authId){
+  const synced=await syncProfileToSupabase();
+  if(synced)await refreshRemoteDirectories();
+  ownProfile=remoteUsers.find(u=>String(u.id).trim().toUpperCase()===String(CURRENT_USER_ID).trim().toUpperCase());
+ }
+ if(!ownProfile?.authId){
+  const detail=supabaseLastSyncError?' Detail sinkronisasi: '+supabaseLastSyncError:'';
+  throw new Error('Profil akun '+CURRENT_USER_ID+' belum ditemukan di direktori Supabase setelah sinkronisasi otomatis. Periksa tabel profiles dan cs_profiles serta kebijakan RLS.'+detail);
+ }
  if(String(ownProfile.authId)!==String(authUser.id)){
   throw new Error('Sesi Supabase aktif tidak cocok dengan UUID akun '+CURRENT_USER_ID+'. Jangan kirim pesan dulu; sesi dan profil perlu disamakan agar pesan tidak ditolak oleh RLS.');
  }
@@ -2135,4 +2212,4 @@ renderChatList();
 })();
 </script>
 </body>
-                                                                                                                                                                    </html>
+     </html>
