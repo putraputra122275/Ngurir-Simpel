@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -66,6 +65,10 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .chat-friend-card{position:relative;display:flex;align-items:center;gap:12px;padding:16px;margin-bottom:12px;background:#fff;border:1px solid #e0e9f3;border-radius:14px}
 .chat-friend-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
 .chat-friend-main .friend-copy{min-width:0;flex:1}
+.unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d92d45;color:#fff;font-size:11px;font-weight:bold;line-height:1;flex-shrink:0}
+.unread-badge.hidden{display:none!important}
+.chat-friend-unread{margin-left:5px;vertical-align:middle}
+.profile-unread-wrap{display:inline-flex;align-items:center;gap:6px}
 .friend-more-wrap{position:relative;flex-shrink:0}
 .friend-more-btn{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#64748b;font-size:24px;line-height:1;cursor:pointer}
 .friend-more-btn:active,.friend-more-btn:hover{background:#edf5ff}
@@ -104,6 +107,19 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
  .chat-profile{gap:8px;padding:11px}
  .sales-button{padding:8px;font-size:11px}
 }
+
+/* Penampil foto chat: hampir memenuhi layar, tetapi tetap menyisakan ruang di tepi. */
+.chat-image-viewer{position:fixed;inset:0;z-index:40000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(12,24,40,.88)}
+.chat-image-viewer.show{display:flex}
+.chat-image-viewer-panel{position:relative;width:100%;height:calc(100dvh - 36px);max-width:900px;max-height:1000px;border-radius:16px;background:#101820;border:1px solid #43505d;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #0005}
+.chat-image-viewer-toolbar{height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#172331;color:#fff}
+.chat-image-viewer-toolbar button{min-width:38px;height:36px;border-radius:9px;background:#2a3b4e;color:#fff;font-size:19px;padding:0 10px}
+.chat-image-viewer-toolbar .viewer-close{font-size:25px}
+.chat-image-viewer-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px;touch-action:none;user-select:none}
+.chat-image-viewer-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:5px;transform-origin:center center;touch-action:none;user-select:none;-webkit-user-drag:none;will-change:transform}
+.chat-image-viewer-hint{flex-shrink:0;text-align:center;padding:7px 10px 10px;color:#cbd5e1;font-size:11px;background:#172331}
+@media(max-width:380px){.chat-image-viewer{padding:12px}.chat-image-viewer-panel{height:calc(100dvh - 24px);border-radius:13px}}
+
 </style>
 </head>
 <body>
@@ -226,7 +242,7 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
   <div class="card">
     <div class="row">
       <div class="avatar" id="viewUserAvatar">?</div>
-      <div style="min-width:0"><b id="viewUserName">Nama pengguna</b><div class="muted" id="viewUserId">ID akun</div></div>
+      <div style="min-width:0;flex:1"><div class="profile-unread-wrap"><b id="viewUserName">Nama pengguna</b><span id="viewUserUnreadBadge" class="unread-badge hidden" aria-label="Pesan belum dibaca">1</span></div><div class="muted" id="viewUserId">ID akun</div></div>
     </div>
     <p id="viewUserBio" class="muted">Belum ada bio.</p>
     <p id="viewUserWa" class="muted">WhatsApp belum ditambahkan</p>
@@ -280,7 +296,7 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
     <label>Nama tempat usaha</label>
     <input id="shoppingPlaceName" type="text" placeholder="Contoh: Royal" style="margin:7px 0 10px">
     <label>Akun penerima pesanan tambahan (opsional)</label>
-    <input id="shoppingPlaceReceiver" type="text" placeholder="Contoh: RSI-952813" autocomplete="off" style="margin:7px 0 6px">
+    <input id="shoppingPlaceReceiver" type="text" placeholder="Contoh: D-48217" autocomplete="off" style="margin:7px 0 6px">
     <p class="muted">Jika diisi, pesanan pelanggan akan dikirim ke akun pemilik usaha dan akun penerima tambahan ini. Kosongkan jika pesanan hanya masuk ke pemilik usaha.</p>
     <button class="primary" onclick="saveShoppingPlace()">Simpan Usaha</button>
     <button class="soft" id="cancelPlaceEdit" onclick="cancelShoppingPlaceEdit()" style="margin-left:5px">Batal</button>
@@ -403,8 +419,25 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 <div id="photoPreviewModal" class="cs-modal" role="dialog" aria-modal="true">
   <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Foto</h3><img id="photoPreviewImage" class="chat-photo-preview" alt="Pratinjau foto"><p id="photoUploadStatus" class="muted">Periksa foto sebelum dikirim.</p><div class="row spread"><button class="soft" onclick="cancelPhotoPreview()">Batal</button><button class="primary" id="sendPhotoButton" onclick="sendSelectedPhoto()">Kirim Foto</button></div></div>
 </div>
+<div id="chatImageViewer" class="chat-image-viewer" role="dialog" aria-modal="true" aria-label="Lihat foto chat" onclick="if(event.target===this)closeChatImageViewer()">
+  <div class="chat-image-viewer-panel">
+    <div class="chat-image-viewer-toolbar">
+      <span style="font-size:13px;font-weight:bold">Foto</span>
+      <div class="row" style="gap:6px">
+        <button type="button" onclick="changeChatImageZoom(-0.25)" aria-label="Perkecil foto" title="Perkecil">−</button>
+        <button type="button" onclick="resetChatImageZoom()" aria-label="Atur ulang zoom" title="Atur ulang">⤢</button>
+        <button type="button" onclick="changeChatImageZoom(0.25)" aria-label="Perbesar foto" title="Perbesar">＋</button>
+        <button type="button" class="viewer-close" onclick="closeChatImageViewer()" aria-label="Tutup foto" title="Tutup">×</button>
+      </div>
+    </div>
+    <div id="chatImageViewerStage" class="chat-image-viewer-stage">
+      <img id="chatImageViewerImg" class="chat-image-viewer-img" alt="Foto chat diperbesar" draggable="false">
+    </div>
+    <div class="chat-image-viewer-hint">Cubit untuk zoom · Geser foto saat diperbesar · Gunakan tombol + dan −</div>
+  </div>
+</div>
 <div id="locationModal" class="cs-modal" role="dialog" aria-modal="true">
-  <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Lokasi</h3><p class="muted">Pilih cara berbagi lokasi. Lokasi hanya dikirim setelah kamu menyetujuinya.</p><button class="setting" onclick="sendCurrentLocation()"><span class="setting-icon">⌖</span><span><b>Kirim Lokasi Saat Ini</b><div class="muted">Kirim satu titik lokasi</div></span></button><button class="setting" onclick="showLiveLocationDurations()"><span class="setting-icon">◉</span><span><b>Bagikan Lokasi Langsung</b><div class="muted">Perbarui posisi selama durasi yang dipilih</div></span></button><div id="liveLocationDurationBox" class="hidden"><label for="liveLocationDuration">Durasi berbagi lokasi</label><select id="liveLocationDuration" style="width:100%;padding:10px;border:1px solid #dce6f2;border-radius:8px;margin:8px 0 12px"><option value="15">15 menit</option><option value="60">1 jam</option><option value="480">8 jam</option></select><button class="primary" style="width:100%" onclick="startLiveLocationSharing()">Mulai Berbagi Lokasi</button></div><button class="soft" style="width:100%;margin-top:8px" onclick="closeLocationMenu()">Batal</button></div>
+  <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Lokasi</h3><p class="muted">Tekan tombol di bawah untuk mengambil lokasi HP saat ini dan langsung mengirimkannya ke chat yang sedang dibuka.</p><button id="sendCurrentLocationButton" class="primary" style="width:100%;min-height:46px" onclick="sendCurrentLocation()"><span aria-hidden="true">⌖</span> Kirim Lokasi Saat Ini</button><p id="locationSendStatus" class="muted" style="margin:10px 0 0;text-align:center" aria-live="polite"></p></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -413,7 +446,7 @@ const $=id=>document.getElementById(id);
 // Data pribadi dipisahkan per ID akun agar akun baru benar-benar kosong.
 const ACCOUNT_SCOPED_STORES=new Set([
  'cs_friends','cs_groups','cs_messages','cs_history','cs_blocked','cs_blocked_account_ids',
- 'cs_block_events','cs_comments','cs_posts','cs_chat_requests','cs_chat_states','cs_approval'
+ 'cs_block_events','cs_comments','cs_posts','cs_chat_requests','cs_chat_states','cs_chat_read_at','cs_approval'
 ]);
 function readStoredProfileId(){
  try{const p=JSON.parse(localStorage.getItem('cs_profile')||'{}');return String(p.id||'').trim().toUpperCase();}catch(e){return '';}
@@ -497,7 +530,7 @@ let supabaseLastSyncError='';
 // token lama yang tertinggal pada key tersebut. Key akun lain tidak disentuh.
 async function createFreshSupabaseSessionForNewAccount(){
  const publicId=String(CURRENT_USER_ID||'').trim().toUpperCase();
- if(!/^RSI-\d{6}$/.test(publicId))throw new Error('ID akun tambahan tidak valid.');
+ if(!/^(?:D-\d{5}|RSI-\d{6})$/.test(publicId))throw new Error('Format ID akun tidak valid.');
  const authKey='cs-chatsaya-auth-'+publicId.toLowerCase();
  localStorage.setItem('cs_supabase_storage_key',authKey);
  localStorage.removeItem(authKey);
@@ -762,6 +795,7 @@ let directoryGroupView=false;
 let pendingGroupMembers=[];
 
 let currentChat='';
+let currentChatFriendId='';
 let currentCommentPost='';
 let messagesByFriend=readStore('cs_messages',{});
 let historyData=readStore('cs_history',{like:[],save:[],comment:[]});
@@ -779,6 +813,17 @@ const wasRegistered=localStorage.getItem('cs_registered')==='true';
 const currentUrlParams=new URLSearchParams(window.location.search);
 const isSharedAppLink=currentUrlParams.get('shared')==='1';
 const inviteAccountCode=String(currentUrlParams.get('invite')||'').trim().toUpperCase();
+function inviteOnlyKey(accountId){return 'cs_invite_only_'+String(accountId||'').trim().toUpperCase();}
+function inviteTargetKey(accountId){return 'cs_invite_target_'+String(accountId||'').trim().toUpperCase();}
+function isInviteOnlyAccount(){return !!CURRENT_USER_ID && localStorage.getItem(inviteOnlyKey(CURRENT_USER_ID))==='true';}
+function restrictedInviterCode(){return String((CURRENT_USER_ID&&localStorage.getItem(inviteTargetKey(CURRENT_USER_ID)))||inviteAccountCode||'').trim().toUpperCase();}
+function applyInviteOnlyInterface(){
+ const restricted=isInviteOnlyAccount();
+ const nav=$('bottomNav');
+ if(nav){nav.querySelectorAll('button[data-page]').forEach(btn=>{const allowed=btn.dataset.page==='chatList';btn.style.display=restricted?(allowed?'flex':'none'):'';btn.setAttribute('aria-hidden',restricted&&!allowed?'true':'false');});}
+ const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
+ const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
+}
 let isOwnerAccount=!isSharedAppLink && !(readStore('cs_non_owner_account_ids',[]).includes(String(profile.id||'').trim().toUpperCase())) && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
 if(isOwnerAccount){profile.id=OWNER_ACCOUNT_CODE;saveStore('cs_profile',profile);}
 function updateOwnerMenu(){
@@ -790,11 +835,11 @@ function updateOwnerMenu(){
 }
 function makeAccountId(){
  const used=readStore('cs_used_account_codes',[]);
- const localIds=[profile.id,...friends.map(f=>f.id),...userDirectory.map(u=>u.id)].filter(Boolean);
+ const localIds=[profile.id,...friends.map(f=>f.id),...userDirectory.map(u=>u.id),...remoteUsers.map(u=>u.id)].filter(Boolean);
  const normalizedUsed=new Set([...used,...localIds].map(x=>String(x).toUpperCase()));
  for(let attempt=0;attempt<1000000;attempt++){
-  const digits=String(Math.floor(Math.random()*1000000)).padStart(6,'0');
-  const id='RSI-'+digits;
+  const digits=String(Math.floor(Math.random()*100000)).padStart(5,'0');
+  const id='D-'+digits;
   if(![OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(id.toUpperCase()) && !normalizedUsed.has(id.toUpperCase())){
    used.push(id);saveStore('cs_used_account_codes',used);return id;
   }
@@ -807,7 +852,7 @@ if(isOwnerAccount){
  profile.id=CURRENT_USER_ID;
  saveStore('cs_profile',profile);
 }else if(wasRegistered){
- if(!/^RSI-\d{6}$/.test(String(CURRENT_USER_ID).toUpperCase()) || [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(CURRENT_USER_ID).trim().toUpperCase())) CURRENT_USER_ID=makeAccountId();
+ if(!/^(?:D-\d{5}|RSI-\d{6})$/.test(String(CURRENT_USER_ID).toUpperCase()) || [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(CURRENT_USER_ID).trim().toUpperCase())) CURRENT_USER_ID=makeAccountId();
  else CURRENT_USER_ID=String(CURRENT_USER_ID).toUpperCase();
  profile.id=CURRENT_USER_ID;saveStore('cs_profile',profile);
 }
@@ -863,12 +908,13 @@ async function switchAccount(accountId){
  reloadAccountScopedData();
  const key=target.authStorageKey||'default';
  if(key==='default')localStorage.removeItem('cs_supabase_storage_key');else localStorage.setItem('cs_supabase_storage_key',key);
- if(supabaseClient){try{if(activeChatRealtimeChannel)supabaseClient.removeChannel(activeChatRealtimeChannel);}catch(e){}}
+ if(supabaseClient){try{if(activeChatRealtimeChannel)supabaseClient.removeChannel(activeChatRealtimeChannel);if(inboxRealtimeChannel)supabaseClient.removeChannel(inboxRealtimeChannel);}catch(e){}}
+ inboxRealtimeChannel=null;remoteChatInbox=[];unreadCountsByFriend={};inboxRefreshLastAt=0;
  supabaseClient=null;supabaseInitPromise=null;supabaseAuthUser=null;
  updateOwnerMenu();renderAccount();
  $('normalHeader').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
  openPage('home','BERANDA');renderChatList();renderGroups();renderFeed();
- try{await syncProfileToSupabase();}catch(e){console.warn('Sinkronisasi akun terpilih:',e)}
+ try{await syncProfileToSupabase();await refreshRemoteChatInbox(true);ensureChatInboxRealtime();}catch(e){console.warn('Sinkronisasi akun terpilih:',e)}
 }
 ensureAccountList();
 if(profile.name && profile.name!=='Pengguna' || profile.wa) localStorage.setItem('cs_registered','true');
@@ -895,6 +941,9 @@ async function completeRegistration(){
  }
  profile={name,wa,bio:'',id:CURRENT_USER_ID};
  saveStore('cs_profile',profile);localStorage.setItem('cs_registered','true');
+ // Akun yang benar-benar baru dan didaftarkan dari link undangan dibatasi ke chat pengundang.
+ if(!adding && inviteAccountCode){localStorage.setItem(inviteOnlyKey(CURRENT_USER_ID),'true');localStorage.setItem(inviteTargetKey(CURRENT_USER_ID),inviteAccountCode);}
+
  // Setiap pendaftaran akun baru, baik akun pertama maupun akun tambahan,
  // wajib memakai storage key dan sesi Auth khusus berdasarkan ID akun lokal.
  // Jangan memakai sesi default yang mungkin masih terhubung ke akun lain.
@@ -916,8 +965,8 @@ async function completeRegistration(){
  const synced=await syncProfileToSupabase();
  if(!synced)alert('Akun tersimpan di perangkat, tetapi belum berhasil disinkronkan ke Supabase.\n\nAlasan: '+(supabaseLastSyncError||'Penyebab belum diketahui')+'\n\nPerbaiki penyebab tersebut, lalu buka kembali aplikasi untuk mencoba sinkronisasi.');
  $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
- openPage('home','BERANDA'); renderAccount();renderChatList();renderGroups();renderFeed();
- if(inviteAccountCode){await openInviterChat(inviteAccountCode);}
+ if(isInviteOnlyAccount()){openPage('chatList','CHAT',true);applyInviteOnlyInterface();renderChatList();const target=restrictedInviterCode();if(target)await openInviterChat(target);}
+ else{openPage('home','BERANDA');renderAccount();renderChatList();renderGroups();renderFeed();if(inviteAccountCode){await openInviterChat(inviteAccountCode);}}
 }
 let approval=readStore('cs_approval',false)===true;
 let chatRequests=readStore('cs_chat_requests',{});
@@ -960,7 +1009,7 @@ function reloadAccountScopedData(){
  approval=readStore('cs_approval',false)===true;
 } 
 function makeId(){return 'p'+Date.now()+Math.random().toString(16).slice(2,7)}
-function toggleMenu(){$('dropdown').classList.toggle('show')}
+function toggleMenu(){if(isInviteOnlyAccount())return;$('dropdown').classList.toggle('show')}
 
 document.addEventListener('click',e=>{
  if(!$('menuWrap').contains(e.target))$('dropdown').classList.remove('show')
@@ -990,6 +1039,7 @@ function syncBackButton(){
  $('pageTitle').classList.remove('hidden');
 }
 function goBack(){
+ if(isInviteOnlyAccount()){if(!$('chatScreen').classList.contains('hidden'))return;const target=restrictedInviterCode();if(target)openInviterChat(target);else openPage('chatList','CHAT',true);return;}
  syncFriendSearchFab();
  if(!$('chatScreen').classList.contains('hidden')){
   $('chatScreen').classList.add('hidden');$('normalHeader').classList.remove('hidden');$('normalMain').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
@@ -1000,6 +1050,7 @@ function goBack(){
  syncFriendSearchFab();
 }
 function openPage(id,title,skipHistory=false){
+ if(isInviteOnlyAccount() && id!=='chatList'){alert('Akun undangan hanya dapat mengakses fitur Chat dengan orang yang membagikan link.');return;}
  if(id==='aboutApp'&&(!isOwnerAccount||isSharedAppLink)){alert('Fitur Tentang Aplikasi hanya tersedia untuk pemilik aplikasi.');return;}
  if(!skipHistory && id!==currentPageId && $(currentPageId)){pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});}
  currentPageId=id;
@@ -1022,7 +1073,7 @@ function openPage(id,title,skipHistory=false){
  if(id==='account')renderAccount();
  if(id==='editAccount')fillEdit();
  if(id==='search')searchFriends('');
- if(id==='chatList')renderChatList();
+ if(id==='chatList'){renderChatList();refreshRemoteChatInbox(true);ensureChatInboxRealtime();}
  if(id==='groups')renderGroups();
  if(id==='aboutApp')renderAboutApp();
  if(id==='aboutUsers')renderAboutUsers();
@@ -1034,6 +1085,7 @@ function openPage(id,title,skipHistory=false){
 }
 
 function navTo(id,title,btn){
+ if(isInviteOnlyAccount() && id!=='chatList'){alert('Akun undangan hanya dapat mengakses fitur Chat.');applyInviteOnlyInterface();return;}
  openPage(id,title);
  syncFriendSearchFab();
  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('bottomNav').style.visibility='visible';$('bottomNav').style.opacity='1';$('bottomNav').style.pointerEvents='auto';
@@ -1280,19 +1332,14 @@ async function runHomeSearch(){
  if(!box)return;
  const requestId=++homeSearchRequest;
  if(!q){box.innerHTML='';return;}
- // Untuk format ID RSI-123456, jangan tampilkan akun selama pengguna
- // baru mengetik awalan huruf R, RS, RSI, atau tanda hubung. Mulai cari
- // hanya setelah setidaknya satu angka diketik setelah RSI-.
- if(/^(?:R|RS|RSI|RSI-)?$/.test(q)){
-  box.innerHTML=q
-   ? '<div class="card muted">Lanjutkan mengetik angka setelah RSI- agar akun yang cocok muncul otomatis.</div>'
-   : '';
+ // Dukung format ID baru D-12345 dan ID lama RSI-123456.
+ // Jangan melakukan pencarian ID sampai angka pertama setelah awalan dimasukkan.
+ if(/^(?:D|D-|RSI|RSI-)$/.test(q)){
+  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah D- atau RSI- agar akun yang cocok muncul otomatis.</div>';
   return;
  }
- // Jika teks masih berupa awalan huruf dari format ID RSI, tahan hasil
- // sampai karakter pertama setelah RSI- adalah angka.
- if(/^RSI-/.test(q) && !/^RSI-\d/.test(q)){
-  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah RSI- agar akun yang cocok muncul otomatis.</div>';
+ if((/^D-/.test(q)&&!/^D-\d/.test(q))||(/^RSI-/.test(q)&&!/^RSI-\d/.test(q))){
+  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah awalan ID akun.</div>';
   return;
  }
  const unique=new Map();
@@ -1445,16 +1492,19 @@ function searchFriends(q){
  }).join('')||(query?'<p class="muted">Akun tidak ditemukan. Pastikan nama atau ID benar, lalu periksa koneksi database.</p>':'<p class="muted">Cari nama atau ID akun untuk menambahkan teman.</p>');
 }
 function openUserProfile(id){
- const person=allKnownUsers().find(u=>String(u.id)===String(id));
+ if(isInviteOnlyAccount()){alert('Akun undangan hanya dapat mengakses percakapan dengan pengundang.');return;}
+ const person=allKnownUsers().find(u=>String(u.id)===String(id))||remoteChatInbox.find(u=>String(u.id)===String(id));
  if(!person){alert('Profil akun tidak ditemukan di daftar pengguna pada perangkat ini.');return;}
  viewedUserId=person.id;
  $('viewUserName').textContent=person.name||'Pengguna';
+ const profileUnread=Number(unreadCountsByFriend[String(person.id)]||0);const profileUnreadBadge=$('viewUserUnreadBadge');if(profileUnreadBadge){profileUnreadBadge.textContent=profileUnread>99?'99+':String(profileUnread);profileUnreadBadge.classList.toggle('hidden',profileUnread<1);}
  $('viewUserId').textContent='ID akun: '+(person.id||'Belum tersedia');
  $('viewUserAvatar').textContent=(person.name||'?').charAt(0).toUpperCase();
  $('viewUserBio').textContent=person.bio||'Belum ada bio.';
  $('viewUserWa').textContent=person.wa?'WhatsApp: '+person.wa:'WhatsApp belum ditambahkan';
  $('viewUserChatButton').style.display=String(person.id)===String(CURRENT_USER_ID)?'none':'inline-flex';
  const userPosts=posts.filter(p=>String(p.author||'').trim().toLocaleLowerCase('id-ID')===String(person.name||'').trim().toLocaleLowerCase('id-ID'));
+ refreshRemoteChatInbox(true);
  $('viewUserPosts').innerHTML=userPosts.map(p=>renderPost(p,false)).join('')||'<div class="card muted">Pengguna ini belum memiliki postingan.</div>';
  openPage('userProfilePage','PROFIL PENGGUNA');
 }
@@ -1474,11 +1524,12 @@ function addFriend(id){
 }
 function openChatById(id){
  const key=String(id);
+ if(isInviteOnlyAccount() && key.toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat membuka chat dengan orang yang membagikan link.');return;}
  
- const f=friends.find(x=>String(x.id)===key)||allKnownUsers().find(x=>String(x.id)===key);
+ const f=friends.find(x=>String(x.id)===key)||remoteChatInbox.find(x=>String(x.id)===key)||allKnownUsers().find(x=>String(x.id)===key);
  if(!f)return;
  if(!friends.some(x=>String(x.id)===key)){friends.push({...f});saveStore('cs_friends',friends);renderChatList()}
- openChat(f.name);
+ openChat(f.name,key);
  const localFriend=friends.find(x=>String(x.id)===key)||f;
  $('chatFriendName').textContent=localFriend.nickname||localFriend.name;
  $('chatProfileName').textContent=localFriend.nickname||localFriend.name;
@@ -1487,7 +1538,7 @@ function chatFromPost(name){
  const user=allKnownUsers().find(u=>u.name===name);
  if(!user){alert('Akun pembuat postingan belum tersedia di daftar akun.');return;}
  if(user.id!==CURRENT_USER_ID&&!friends.some(f=>f.id===user.id)){friends.push({...user});saveStore('cs_friends',friends);renderChatList();}
- openChat(user.name);
+ openChat(user.name,user.id);
 }
 function allKnownUsers(){
  const all=[{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''},...remoteUsers,...userDirectory,...friends];
@@ -1553,7 +1604,7 @@ function openGroup(id){
 function openGroupChat(id){
  const g=readStore('cs_groups',[]).find(x=>x.id===id);if(!g)return;
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
- currentChat='group:'+id;$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent='Grup · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';
+ currentChat='group:'+id;currentChatFriendId='';$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent='Grup · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';
  $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';renderMessages();
 }
 async function copyAppLink(){
@@ -1568,29 +1619,47 @@ async function copyAppLink(){
   $('appLinkStatus').textContent=ok?'Link pelanggan berhasil disalin.':'Salin link ini: '+link;
  }
 }
+function chatActivityTime(friend){
+ const remote=remoteChatInbox.find(x=>String(x.id)===String(friend.id));
+ if(remote?.lastActivity)return new Date(remote.lastActivity).getTime()||0;
+ const keys=[String(friend.name||''),String(friend.id||'')];
+ let latest=0;
+ for(const key of keys){for(const m of (messagesByFriend[key]||[])){const t=new Date(m.createdAt||m.created_at||0).getTime();if(t>latest)latest=t;}}
+ return latest;
+}
 function renderChatList(){
- $('chatFriends').innerHTML=friends.map(f=>{
+ const byId=new Map();
+ friends.forEach(f=>{if(f&&f.id)byId.set(String(f.id),{...f});});
+ // Percakapan masuk dari Supabase muncul meskipun penerima belum pernah mencari
+ // atau menambahkan pengirim sebagai teman.
+ remoteChatInbox.forEach(f=>{if(f&&f.id){const key=String(f.id);byId.set(key,{...(byId.get(key)||{}),...f});}});
+ let list=[...byId.values()].sort((a,b)=>chatActivityTime(b)-chatActivityTime(a));
+ if(isInviteOnlyAccount())list=list.filter(f=>String(f.id||'').toUpperCase()===restrictedInviterCode());
+ $('chatFriends').innerHTML=list.map(f=>{
   const id=String(f.id||'');
   const displayName=f.nickname||f.name||'Pengguna';
   const isBlocked=blockedAccountIds.map(String).includes(id);
   const menuOpen=openFriendMenuId===id;
+  const unread=Number(unreadCountsByFriend[id]||0);
   return `<div class="chat-friend-card">
    <div class="chat-friend-main" onclick="openChatById('${escapeHTML(id)}')">
     <div class="avatar">${escapeHTML(displayName.charAt(0).toUpperCase())}</div>
-    <div class="friend-copy"><b>${escapeHTML(displayName)}</b><div class="muted">ID akun: ${escapeHTML(id)}</div><div class="muted">${isBlocked?'Akun diblokir': 'Buka percakapan'}</div></div>
+    <div class="friend-copy"><b>${escapeHTML(displayName)}</b><div class="muted">ID akun: ${escapeHTML(id)}</div><div class="muted">${isBlocked?'Akun diblokir':escapeHTML(f.lastMessagePreview||'Buka percakapan')}</div></div>
+    ${unread>0?`<span class="unread-badge chat-friend-unread" aria-label="${unread} pesan belum dibaca">${unread>99?'99+':unread}</span>`:''}
    </div>
-   <div class="friend-more-wrap"><button class="friend-more-btn" aria-label="Menu teman" title="Menu teman" onclick="event.stopPropagation();toggleFriendMenu('${escapeHTML(id)}')">⋮</button>
+   ${isInviteOnlyAccount()?'':`<div class="friend-more-wrap"><button class="friend-more-btn" aria-label="Menu teman" title="Menu teman" onclick="event.stopPropagation();toggleFriendMenu('${escapeHTML(id)}')">⋮</button>
     ${menuOpen?`<div class="friend-more-menu">
       <button onclick="event.stopPropagation();closeFriendMenu();openUserProfile('${escapeHTML(id)}')">Lihat akun</button>
       <button onclick="event.stopPropagation();renameFriend('${escapeHTML(id)}')">Ubah nama akun</button>
-      <button class="danger" onclick="event.stopPropagation();${isBlocked?`unblockFriend('${escapeHTML(id)}')`:`blockFriend('${escapeHTML(id)}')`}">${isBlocked?'Buka blokir akun':'Blokir akun'}</button>
+      <button class="danger" onclick="event.stopPropagation();${isBlocked?`unblockFriend('${escapeHTML(id)}')`:`blockFriend('${escapeHTML(id)}')`} ">${isBlocked?'Buka blokir akun':'Blokir akun'}</button>
       <button class="danger" onclick="event.stopPropagation();deleteFriend('${escapeHTML(id)}')">Hapus akun dari Chat</button>
     </div>`:''}
-   </div>
+   </div>`}
   </div>`;
- }).join('')||'<div class="card muted">Belum ada teman. Tekan tombol pencarian untuk menambahkan teman.</div>';
+ }).join('')||'<div class="card muted">Belum ada chat. Pesan yang masuk dari akun lain akan muncul di sini secara otomatis.</div>';
  renderRequests();
 }
+
 function toggleFriendMenu(id){openFriendMenuId=openFriendMenuId===String(id)?'':String(id);renderChatList()}
 function closeFriendMenu(){openFriendMenuId='';renderChatList()}
 function renameFriend(id){
@@ -1660,10 +1729,12 @@ function rejectRequest(name){
  renderChatList();
 }
 
-function openChat(name){
+function openChat(name,friendId=null){
+ if(isInviteOnlyAccount() && String(friendId||currentChatFriendId||'').toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat mengakses chat dengan pengundang.');return;}
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
  currentChat=name;
- const friend=allKnownUsers().find(f=>f.name===name)||{name,id:'CS-10000',wa:''};
+ const friend=(friendId!=null?allKnownUsers().find(f=>String(f.id)===String(friendId)):null)||friends.find(f=>String(f.name||'')===String(name))||allKnownUsers().find(f=>String(f.name||'')===String(name))||{name,id:'D-00000',wa:''};
+ currentChatFriendId=String(friend.id||'');
  $('chatFriendName').textContent=name;
  $('chatProfileName').textContent=name;
  $('chatProfileId').textContent='ID akun: '+friend.id;
@@ -1786,7 +1857,7 @@ async function saveShoppingPlace(){
  const name=$('shoppingPlaceName').value.trim();
  const receiverCode=$('shoppingPlaceReceiver').value.trim().toUpperCase();
  if(!name){shoppingStatus('shoppingPlaceStatus','Nama tempat belanja wajib diisi.');return;}
- if(receiverCode && !/^RSI-\d{6}$/.test(receiverCode)){shoppingStatus('shoppingPlaceStatus','Format ID penerima harus seperti RSI-952813.');return;}
+ if(receiverCode && !/^(?:D-\d{5}|RSI-\d{6})$/.test(receiverCode)){shoppingStatus('shoppingPlaceStatus','Format ID penerima harus seperti D-48217.');return;}
  try{
   await getVerifiedChatSession();
   await refreshRemoteDirectories();
@@ -2139,12 +2210,141 @@ function leaveChat(){
 let activeChatConversationId='';
 let activeChatRealtimeChannel=null;
 let remoteMessageRefreshInProgress={};
+// Inbox remote menyimpan percakapan yang benar-benar terkait dengan UUID akun aktif.
+// Angka belum dibaca dihitung dari pesan Supabase setelah last_read_at milik penerima.
+let remoteChatInbox=[];
+let unreadCountsByFriend={};
+let inboxRefreshPromise=null;
+let inboxRealtimeChannel=null;
+let inboxRefreshLastAt=0;
+let markingConversationRead={};
+
+async function refreshRemoteChatInbox(force=false){
+ if(inboxRefreshPromise)return inboxRefreshPromise;
+ if(!force&&Date.now()-inboxRefreshLastAt<3500)return;
+ inboxRefreshPromise=(async()=>{
+  try{
+   await initSupabase();
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+   if(sessionError)throw sessionError;
+   const authId=String(sessionData?.session?.user?.id||'');
+   if(!authId||String(sessionData?.session?.user?.id)!==String(supabaseAuthUser?.id||authId)){
+    if(!authId)return;
+   }
+   supabaseAuthUser=sessionData.session.user;
+   const [identityProfile,identityCsProfile]=await Promise.all([
+    supabaseClient.from('profiles').select('public_id').eq('id',authId).maybeSingle(),
+    supabaseClient.from('cs_profiles').select('account_code').eq('id',authId).maybeSingle()
+   ]);
+   if(identityProfile.error&&identityCsProfile.error)throw identityProfile.error;
+   const remoteIdentity=String(identityProfile.data?.public_id||identityCsProfile.data?.account_code||'').trim().toUpperCase();
+   if(remoteIdentity&&remoteIdentity!==String(CURRENT_USER_ID).trim().toUpperCase()){
+    console.warn('Inbox tidak dimuat karena UUID Supabase tidak cocok dengan akun aktif.');return;
+   }
+   // Membaca keanggotaan milik akun aktif saja menjaga inbox tiap akun tetap terpisah.
+   const ownMemberships=await supabaseClient.from('cs_conversation_members')
+    .select('conversation_id,user_id,last_read_at,joined_at')
+    .eq('user_id',authId);
+   if(ownMemberships.error)throw ownMemberships.error;
+   const ownRows=ownMemberships.data||[];
+   const conversationIds=[...new Set(ownRows.map(x=>String(x.conversation_id||'')).filter(Boolean))];
+   if(!conversationIds.length){remoteChatInbox=[];unreadCountsByFriend={};inboxRefreshLastAt=Date.now();if(currentPageId==='chatList')renderChatList();return;}
+   const membersResult=await supabaseClient.from('cs_conversation_members')
+    .select('conversation_id,user_id,last_read_at,joined_at')
+    .in('conversation_id',conversationIds);
+   if(membersResult.error)throw membersResult.error;
+   const members=membersResult.data||[];
+   const otherIds=[...new Set(members.filter(m=>String(m.user_id)!==authId).map(m=>String(m.user_id)))];
+   const [profilesResult,csProfilesResult]=await Promise.all([
+    supabaseClient.from('profiles').select('id,public_id,display_name,whatsapp').in('id',otherIds.length?otherIds:['00000000-0000-0000-0000-000000000000']),
+    supabaseClient.from('cs_profiles').select('id,account_code,display_name,whatsapp,bio').in('id',otherIds.length?otherIds:['00000000-0000-0000-0000-000000000000'])
+   ]);
+   const userByUuid=new Map();
+   if(!profilesResult.error)(profilesResult.data||[]).forEach(u=>{if(u.id)userByUuid.set(String(u.id),{id:String(u.public_id||''),name:u.display_name||'Pengguna',wa:u.whatsapp||'',authId:String(u.id)});});
+   if(!csProfilesResult.error)(csProfilesResult.data||[]).forEach(u=>{if(u.id){const prior=userByUuid.get(String(u.id))||{};userByUuid.set(String(u.id),{...prior,id:String(u.account_code||prior.id||''),name:u.display_name||prior.name||'Pengguna',wa:u.whatsapp||prior.wa||'',bio:u.bio||'',authId:String(u.id)});}});
+   const membershipByConversation=new Map();
+   for(const m of members){const key=String(m.conversation_id);if(!membershipByConversation.has(key))membershipByConversation.set(key,[]);membershipByConversation.get(key).push(m);}
+   const inboxItems=[];const nextUnread={};
+   await Promise.all(conversationIds.map(async convId=>{
+    const pair=membershipByConversation.get(convId)||[];
+    const otherMember=pair.find(m=>String(m.user_id)!==authId);
+    if(!otherMember)return;
+    const user=userByUuid.get(String(otherMember.user_id));
+    if(!user?.id||String(user.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase())return;
+    const ownRow=ownRows.find(m=>String(m.conversation_id)===convId);
+    const latestResult=await supabaseClient.from('cs_messages')
+     .select('id,sender_id,body,message_type,created_at,attachment_url')
+     .eq('conversation_id',convId).is('deleted_at',null)
+     .order('created_at',{ascending:false}).limit(1);
+    if(latestResult.error)throw latestResult.error;
+    const latest=latestResult.data?.[0];
+    // Jangan masukkan percakapan kosong yang belum pernah dipakai.
+    if(!latest)return;
+    let countQuery=supabaseClient.from('cs_messages').select('id',{count:'exact',head:true})
+     .eq('conversation_id',convId).neq('sender_id',authId).is('deleted_at',null);
+    const localReadAt=readStore('cs_chat_read_at',{})[convId]||null;
+    const readAt=ownRow?.last_read_at&&localReadAt?(new Date(ownRow.last_read_at)>new Date(localReadAt)?ownRow.last_read_at:localReadAt):(ownRow?.last_read_at||localReadAt);
+    if(readAt)countQuery=countQuery.gt('created_at',readAt);
+    const countResult=await countQuery;
+    if(countResult.error)throw countResult.error;
+    const unread=Number(countResult.count||0);
+    if(unread>0)nextUnread[String(user.id)]=unread;
+    let preview='Buka percakapan';
+    if(latest.message_type==='image')preview='📷 Foto';
+    else if(latest.message_type==='location')preview='📍 Lokasi';
+    else if(latest.message_type==='live_location')preview='📍 Lokasi langsung';
+    else if(latest.body)preview=String(latest.body).trim().replace(/\s+/g,' ').slice(0,90);
+    inboxItems.push({...user,lastActivity:latest.created_at,lastMessagePreview:preview,conversationId:convId,lastReadAt:ownRow?.last_read_at||null});
+   }));
+   remoteChatInbox=inboxItems.sort((a,b)=>new Date(b.lastActivity).getTime()-new Date(a.lastActivity).getTime());
+   unreadCountsByFriend=nextUnread;
+   inboxRefreshLastAt=Date.now();
+   if(currentPageId==='chatList')renderChatList();
+   if(currentPageId==='userProfilePage'&&viewedUserId){const badge=$('viewUserUnreadBadge');const n=Number(unreadCountsByFriend[String(viewedUserId)]||0);if(badge){badge.textContent=n>99?'99+':String(n);badge.classList.toggle('hidden',n<1);}}
+  }catch(e){console.warn('Inbox Supabase belum berhasil diperbarui:',e?.message||e);}
+ })().finally(()=>{inboxRefreshPromise=null;});
+ return inboxRefreshPromise;
+}
+function ensureChatInboxRealtime(){
+ if(!supabaseClient||inboxRealtimeChannel)return;
+ try{
+  inboxRealtimeChannel=supabaseClient.channel('cs-chat-inbox-'+String(CURRENT_USER_ID).toLowerCase())
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'cs_messages'},payload=>{
+    refreshRemoteChatInbox(true);
+    const conv=String(payload?.new?.conversation_id||'');
+    if(conv&&activeChatConversationId===conv&&currentChat)refreshRemoteMessages(currentChat,true);
+   }).subscribe();
+ }catch(e){console.warn('Realtime inbox belum dapat diaktifkan:',e);inboxRealtimeChannel=null;}
+}
+async function markConversationRead(conversationId){
+ const convId=String(conversationId||'');if(!convId)return;
+ const lock=String(CURRENT_USER_ID)+'::'+convId;if(markingConversationRead[lock])return;
+ markingConversationRead[lock]=true;
+ const now=new Date().toISOString();
+ // Simpan status baca lokal lebih dahulu agar lencana langsung menghilang,
+ // termasuk bila kebijakan UPDATE last_read_at belum diaktifkan pada Supabase.
+ const localReadAt=readStore('cs_chat_read_at',{});localReadAt[convId]=now;saveStore('cs_chat_read_at',localReadAt);
+ const friend=getChatUserByName(currentChat);if(friend)delete unreadCountsByFriend[String(friend.id)];
+ inboxRefreshLastAt=0;if(currentPageId==='chatList')renderChatList();
+ try{
+  if(!supabaseClient)await initSupabase();
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
+  const authId=String(sessionData?.session?.user?.id||'');if(!authId)return;
+  const {error}=await supabaseClient.from('cs_conversation_members').update({last_read_at:now}).eq('conversation_id',convId).eq('user_id',authId);
+  if(error)throw error;
+ }catch(e){console.warn('Status baca disimpan di perangkat; pembaruan lintas perangkat Supabase belum berhasil:',e?.message||String(e));}
+ finally{delete markingConversationRead[lock];}
+}
 
 function getChatUserByName(chatId){
  if(!chatId||String(chatId).startsWith('group:'))return null;
  const name=String(chatId);
- return allKnownUsers().find(u=>String(u.name||'')===name)||
-  friends.find(u=>String(u.name||'')===name)||null;
+ // Percakapan yang dibuka dari daftar teman menyimpan ID akun terpilih, sehingga nama yang sama tidak salah memilih penerima.
+ if(String(chatId)===String(currentChat)&&currentChatFriendId){
+  const selected=allKnownUsers().find(u=>String(u.id)===String(currentChatFriendId))||friends.find(u=>String(u.id)===String(currentChatFriendId))||remoteChatInbox.find(u=>String(u.id)===String(currentChatFriendId));
+  if(selected)return selected;
+ }
+ return friends.find(u=>String(u.name||'')===name)||allKnownUsers().find(u=>String(u.name||'')===name)||remoteChatInbox.find(u=>String(u.name||'')===name)||null;
 }
 
 async function getVerifiedChatSession(){
@@ -2178,8 +2378,16 @@ async function getVerifiedChatSession(){
 async function getOrCreateDirectConversation(chatId){
  const friend=getChatUserByName(chatId);
  if(!friend)throw new Error('Data penerima tidak ditemukan. Tutup chat, lalu buka kembali dari daftar teman.');
- const recipientUuid=friend.authId||remoteUsers.find(u=>String(u.id)===String(friend.id))?.authId;
- if(!recipientUuid)throw new Error('UUID penerima belum ditemukan di Supabase. Pastikan teman sudah mendaftar dan profilnya tersinkron.');
+ // Ambil UUID langsung dari profiles berdasarkan ID akun yang dipilih. Fungsi SQL memvalidasi penerima melalui tabel ini.
+ let recipientUuid='';
+ const profileLookup=await supabaseClient.from('profiles').select('id,public_id').eq('public_id',String(friend.id)).maybeSingle();
+ if(profileLookup.error)throw new Error('Tidak dapat memeriksa UUID penerima pada tabel profiles: '+profileLookup.error.message);
+ if(profileLookup.data?.id)recipientUuid=String(profileLookup.data.id);
+ if(!recipientUuid){
+  const canonicalRemote=remoteUsers.find(u=>String(u.id).trim().toUpperCase()===String(friend.id).trim().toUpperCase());
+  recipientUuid=String(canonicalRemote?.authId||'');
+ }
+ if(!recipientUuid)throw new Error('UUID penerima belum ditemukan pada tabel profiles. Pastikan ID akun teman benar dan profilnya sudah tersinkron.');
  const {data,error}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{
   p_recipient_id:recipientUuid
  });
@@ -2266,10 +2474,15 @@ async function refreshRemoteMessages(chatId,quiet=false){
     createdAt:m.created_at,messageType:m.message_type,attachmentUrl:m.attachment_url
    }));
   saveStore('cs_messages',messagesByFriend);
-  if(currentChat===chatId)renderMessages();
+  if(currentChat===chatId&&!$('chatScreen').classList.contains('hidden')){
+   renderMessages();
+   await markConversationRead(conversationId);
+   refreshRemoteChatInbox(true);
+  }
   if(currentChat===chatId&&activeChatConversationId!==conversationId){
    subscribeToRemoteMessages(chatId,conversationId);
   }
+  ensureChatInboxRealtime();
  }catch(e){
   console.warn('Gagal mengambil pesan dari Supabase:',e);
   if(!quiet&&currentChat===chatId)alert('Pesan dari Supabase belum dapat dimuat: '+(e?.message||String(e)));
@@ -2369,19 +2582,32 @@ async function hydrateLiveLocationCards(){
   for(const loc of (data||[])){document.querySelectorAll('#messages .location-card[data-share-id="'+CSS.escape(String(loc.id))+'"]').forEach(card=>{const coords=card.querySelector('[data-location-coords]');const btn=card.querySelector('[data-location-map]');const status=card.querySelector('[data-live-status]');if(coords)coords.textContent=Number(loc.latitude).toFixed(5)+', '+Number(loc.longitude).toFixed(5);if(btn)btn.onclick=()=>openMapLocation(Number(loc.latitude),Number(loc.longitude));if(status){const ended=!!loc.stopped_at||new Date(loc.expires_at).getTime()<=Date.now();status.textContent=ended?'Berbagi lokasi berakhir':('Diperbarui '+formatTime(loc.updated_at));const stop=card.querySelector('[data-stop-share]');if(stop)stop.style.display=ended?'none':'';}});}
  }catch(e){console.warn('Status lokasi langsung belum dapat diperbarui:',e.message)}finally{liveLocationHydrationRunning=false;}
 }
-function viewChatImage(src){if(!src)return;const w=window.open();if(w){w.document.write('<title>Foto Chat</title><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+String(src).replace(/"/g,'&quot;')+'" style="max-width:100%;max-height:100vh;object-fit:contain"></body>');w.document.close();}else alert('Browser memblokir pembukaan foto. Tekan dan tahan foto untuk membukanya.');}
-function openLocationMenu(){if(!requirePrivateChat())return;$('liveLocationDurationBox').classList.add('hidden');$('locationModal').classList.add('show');}
+let chatImageZoom=1,chatImagePanX=0,chatImagePanY=0,chatImagePointers=new Map(),chatImagePinchStart=0,chatImagePinchZoom=1,chatImageDragStart=null;
+function applyChatImageTransform(){const img=$('chatImageViewerImg');if(img)img.style.transform=`translate(${chatImagePanX}px,${chatImagePanY}px) scale(${chatImageZoom})`;}
+function resetChatImageZoom(){chatImageZoom=1;chatImagePanX=0;chatImagePanY=0;applyChatImageTransform();}
+function changeChatImageZoom(delta){chatImageZoom=Math.max(1,Math.min(5,chatImageZoom+delta));if(chatImageZoom===1){chatImagePanX=0;chatImagePanY=0;}applyChatImageTransform();}
+function viewChatImage(src){if(!src)return;const viewer=$('chatImageViewer'),img=$('chatImageViewerImg');if(!viewer||!img)return;img.src=src;resetChatImageZoom();chatImagePointers.clear();chatImagePinchStart=0;viewer.classList.add('show');document.body.style.overflow='hidden';}
+function closeChatImageViewer(){const viewer=$('chatImageViewer');if(viewer)viewer.classList.remove('show');document.body.style.overflow='';chatImagePointers.clear();chatImageDragStart=null;}
+(function setupChatImageGestures(){
+ const stage=$('chatImageViewerStage');if(!stage)return;
+ stage.addEventListener('wheel',e=>{if(!$('chatImageViewer').classList.contains('show'))return;e.preventDefault();changeChatImageZoom(e.deltaY<0?.15:-.15);},{passive:false});
+ stage.addEventListener('pointerdown',e=>{if(!$('chatImageViewer').classList.contains('show'))return;stage.setPointerCapture?.(e.pointerId);chatImagePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(chatImagePointers.size===1)chatImageDragStart={x:e.clientX,y:e.clientY,panX:chatImagePanX,panY:chatImagePanY};if(chatImagePointers.size===2){const pts=[...chatImagePointers.values()];chatImagePinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1;chatImagePinchZoom=chatImageZoom;chatImageDragStart=null;}});
+ stage.addEventListener('pointermove',e=>{if(!chatImagePointers.has(e.pointerId))return;chatImagePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(chatImagePointers.size>=2){const pts=[...chatImagePointers.values()];const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(chatImagePinchStart){chatImageZoom=Math.max(1,Math.min(5,chatImagePinchZoom*distance/chatImagePinchStart));if(chatImageZoom===1){chatImagePanX=0;chatImagePanY=0;}applyChatImageTransform();}}else if(chatImageZoom>1&&chatImageDragStart){chatImagePanX=chatImageDragStart.panX+e.clientX-chatImageDragStart.x;chatImagePanY=chatImageDragStart.panY+e.clientY-chatImageDragStart.y;applyChatImageTransform();}});
+ const end=e=>{chatImagePointers.delete(e.pointerId);if(chatImagePointers.size<2)chatImagePinchStart=0;if(chatImagePointers.size===1){const p=[...chatImagePointers.values()][0];chatImageDragStart={x:p.x,y:p.y,panX:chatImagePanX,panY:chatImagePanY};}else chatImageDragStart=null;};
+ stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);stage.addEventListener('lostpointercapture',end);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chatImageViewer')?.classList.contains('show'))closeChatImageViewer();});
+})();
+function openLocationMenu(){if(!requirePrivateChat())return;const status=$('locationSendStatus');if(status)status.textContent='';const btn=$('sendCurrentLocationButton');if(btn)btn.disabled=false;$('locationModal').classList.add('show');}
 function closeLocationMenu(){$('locationModal').classList.remove('show');}
-function showLiveLocationDurations(){$('liveLocationDurationBox').classList.remove('hidden');}
 function openMapLocation(lat,lon){if(!Number.isFinite(lat)||!Number.isFinite(lon)){alert('Koordinat lokasi tidak tersedia.');return;}window.open('https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon),'_blank','noopener');}
-function getCurrentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Perangkat atau browser tidak mendukung lokasi.'));return;}navigator.geolocation.getCurrentPosition(resolve,e=>reject(new Error(e.code===1?'Izin lokasi ditolak. Izinkan akses lokasi pada pengaturan browser atau HP.':e.code===2?'Lokasi tidak tersedia. Aktifkan GPS lalu coba lagi.':'Permintaan lokasi terlalu lama. Coba lagi di tempat dengan sinyal GPS yang baik.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
+function getCurrentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Browser atau perangkat ini tidak mendukung akses lokasi.'));return;}if(window.isSecureContext===false){reject(new Error('Akses lokasi diblokir karena halaman bukan koneksi aman. Gunakan https:// atau http://localhost.'));return;}navigator.geolocation.getCurrentPosition(resolve,e=>reject(new Error(e.code===1?'Izin lokasi ditolak. Aktifkan izin Lokasi untuk browser di Pengaturan HP, lalu muat ulang halaman dan izinkan lokasi saat diminta.':e.code===2?'Lokasi tidak tersedia. Aktifkan GPS/Lokasi HP dan pastikan perangkat mendapat sinyal.':'Permintaan lokasi melewati batas waktu. Aktifkan GPS, coba di area terbuka, lalu tekan kembali.')),{enableHighAccuracy:true,timeout:25000,maximumAge:0});});}
 async function sendLocationMessage(latitude,longitude,type='location',extra={}){
  await getVerifiedChatSession();const {conversationId}=await getOrCreateDirectConversation(currentChat);
  const body=JSON.stringify({latitude,longitude,...extra});
  const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body,message_type:type}).select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at').single();if(error)throw error;
  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:type});saveStore('cs_messages',messagesByFriend);renderMessages();await refreshRemoteMessages(currentChat,true);
 }
-async function sendCurrentLocation(){if(!requirePrivateChat())return;const modal=$('locationModal');try{modal.classList.remove('show');const pos=await getCurrentPosition();await sendLocationMessage(pos.coords.latitude,pos.coords.longitude,'location',{accuracy:Math.round(pos.coords.accuracy||0),sent_at:new Date().toISOString()});}catch(e){alert('Lokasi belum berhasil dikirim. '+(e?.message||String(e)));}}
+async function sendCurrentLocation(){if(!requirePrivateChat())return;const btn=$('sendCurrentLocationButton'),status=$('locationSendStatus');if(btn)btn.disabled=true;if(status)status.textContent='Mengambil lokasi HP…';try{await getVerifiedChatSession();const pos=await getCurrentPosition();if(status)status.textContent='Mengirim lokasi ke chat…';await sendLocationMessage(pos.coords.latitude,pos.coords.longitude,'location',{accuracy:Math.round(pos.coords.accuracy||0),sent_at:new Date().toISOString()});if(status)status.textContent='Lokasi berhasil dikirim.';closeLocationMenu();}catch(e){console.error('Kirim lokasi gagal:',e);const detail=e?.message||String(e);if(status)status.textContent='Gagal: '+detail;alert('Lokasi belum berhasil dikirim. '+detail+'\n\nJika izin lokasi ditolak, buka Pengaturan HP > Aplikasi > browser yang digunakan > Izin > Lokasi, izinkan akses, lalu coba lagi. Jika pesan menyebut tabel atau kebijakan, masalahnya ada di konfigurasi Supabase.');}finally{if(btn)btn.disabled=false;}}
 async function startLiveLocationSharing(){
  if(!requirePrivateChat())return;
  if(!navigator.geolocation){alert('Browser tidak mendukung lokasi.');return;}
@@ -2405,7 +2631,7 @@ async function stopLiveLocationSharing(shareId=activeLiveShareId,automatic=false
  if(!shareId)return;try{await getVerifiedChatSession();const now=new Date().toISOString();const {error}=await supabaseClient.from('cs_live_locations').update({stopped_at:now,updated_at:now}).eq('id',shareId).eq('sender_id',supabaseAuthUser.id);if(error)throw error;if(activeLiveShareId===shareId){activeLiveShareId='';stopLiveLocationTimerOnly();}if(currentChat)await refreshRemoteMessages(currentChat,true);if(!automatic)alert('Berbagi lokasi langsung telah dihentikan.');}catch(e){alert('Lokasi langsung belum dapat dihentikan di server. '+(e?.message||String(e)));}
 }
 async function openInviterChat(code){
- const targetCode=String(code||'').trim().toUpperCase();if(!targetCode||targetCode===String(CURRENT_USER_ID).toUpperCase())return;
+ const targetCode=String(code||restrictedInviterCode()||'').trim().toUpperCase();if(!targetCode||targetCode===String(CURRENT_USER_ID).toUpperCase())return;
  try{await refreshRemoteDirectories();}catch(e){}
  let inviter=[...remoteUsers,...allKnownUsers()].find(u=>String(u.id||'').trim().toUpperCase()===targetCode);
  if(!inviter){alert('Akun pemilik link belum ditemukan di Supabase. Pastikan pemilik link sudah tersinkron, lalu buka kembali link undangan.');return;}
@@ -2433,7 +2659,7 @@ function escapeHTML(s){
  }[c]));
 }
 
-setInterval(()=>{if(!$('chatScreen').classList.contains('hidden'))hydrateLiveLocationCards();},15000);
+setInterval(()=>{if(!$('chatScreen').classList.contains('hidden'))hydrateLiveLocationCards();if(localStorage.getItem('cs_registered')==='true'){refreshRemoteChatInbox(true);ensureChatInboxRealtime();}},15000);
 
 seedPosts();
 if(localStorage.getItem('cs_registered')!=='true'){
@@ -2443,13 +2669,15 @@ if(localStorage.getItem('cs_registered')!=='true'){
  currentPageId='register';
 }else{
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- $('home').classList.add('active');
+ const startPage=isInviteOnlyAccount()?'chatList':'home';
+ $(startPage).classList.add('active');
  $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
- currentPageId='home';
+ currentPageId=startPage;
  syncBackButton();
- document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'));
+ document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===startPage));
 }
 renderAccount();
+applyInviteOnlyInterface();
 updateOwnerMenu();
 if(isSharedAppLink){isOwnerAccount=false;updateOwnerMenu();}
 renderAboutApp();
@@ -2459,9 +2687,13 @@ renderChatList();
 (async()=>{
  try{
   await initSupabase();
+  ensureChatInboxRealtime();
   if(localStorage.getItem('cs_registered')==='true'){
    await syncProfileToSupabase();
-   if(inviteAccountCode)await openInviterChat(inviteAccountCode);
+   await refreshRemoteChatInbox(true);
+   applyInviteOnlyInterface();
+   if(isInviteOnlyAccount()){const target=restrictedInviterCode();if(target)await openInviterChat(target);else openPage('chatList','CHAT',true);}
+   else if(inviteAccountCode)await openInviterChat(inviteAccountCode);
   }else await refreshRemoteDirectories();
  }catch(e){
   console.warn('Supabase belum siap:',e);
