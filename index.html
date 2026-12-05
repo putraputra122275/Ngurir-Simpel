@@ -97,6 +97,13 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .chat-extra-actions{display:flex;gap:5px;align-items:center;flex-shrink:0}
 .chat-extra-actions button{width:38px;height:42px;border-radius:12px;background:#edf4ff;color:#2866b3;font-size:19px}
 .chat-photo-preview{max-width:100%;max-height:55vh;display:block;border-radius:12px;margin:12px auto;object-fit:contain}
+.photo-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.photo-source-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:112px;padding:12px 6px;border:1px solid #dce6f2;border-radius:12px;background:#f4f8ff;color:#26364b;text-align:center}
+.photo-source-option>span{font-size:27px;color:#286bc1;line-height:1}
+.photo-source-option b{font-size:13px}
+.photo-source-option small{font-size:10px;color:#687b90;line-height:1.3}
+@media(max-width:360px){.photo-source-grid{gap:5px}.photo-source-option{padding:10px 3px}.photo-source-option b{font-size:11px}.photo-source-option small{font-size:9px}}
+
 .cs-modal{position:fixed;inset:0;z-index:30000;background:#172b4380;display:none;align-items:center;justify-content:center;padding:18px}
 .cs-modal.show{display:flex}
 .cs-modal-card{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #172b4340}
@@ -136,6 +143,11 @@ body.invite-only #bottomNav {
   pointer-events: none !important;
 }
 
+
+/* Notifikasi aplikasi non-blocking: menggantikan dialog browser yang meminta tombol Oke. */
+#appToast{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom, 0px));z-index:50000;max-width:520px;margin:0 auto;padding:12px 15px;border-radius:12px;background:#26364b;color:#fff;box-shadow:0 8px 24px #172b4340;font-size:14px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;display:none;pointer-events:none}
+#appToast.show{display:block;animation:appToastIn .18s ease-out}
+@keyframes appToastIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
@@ -405,6 +417,8 @@ body.invite-only #bottomNav {
         <button type="button" onclick="openLocationMenu()" aria-label="Kirim lokasi" title="Kirim lokasi">⌖</button>
       </div>
       <input id="chatPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleSelectedPhoto(this.files&&this.files[0])">
+      <input id="chatCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSelectedPhoto(this.files&&this.files[0])">
+      <input id="chatFileInput" type="file" accept="image/*" class="hidden" onchange="handleSelectedPhoto(this.files&&this.files[0])">
       <textarea id="messageInput" rows="1" placeholder="Tulis pesan..." oninput="resizeInput(this)" onkeydown="handleEnter(event)"></textarea>
       <button class="send" onclick="sendMessage()" aria-label="Kirim pesan">➤</button>
     </div>
@@ -432,6 +446,18 @@ body.invite-only #bottomNav {
   <button data-page="account" onclick="navTo('account','AKUN',this)"><span>♙</span>Akun</button>
 </nav>
 
+<div id="photoSourceModal" class="cs-modal" role="dialog" aria-modal="true" aria-labelledby="photoSourceTitle">
+  <div class="cs-modal-card">
+    <h3 id="photoSourceTitle" style="margin-top:0">Pilih Cara Mengirim Foto</h3>
+    <p class="muted" style="margin-top:0">Semua pilihan tersedia di sini.</p>
+    <div class="photo-source-grid">
+      <button type="button" class="photo-source-option" onclick="chooseChatPhotoSource('gallery')"><span aria-hidden="true">▧</span><b>Galeri / Foto</b><small>Pilih foto dari HP</small></button>
+      <button type="button" class="photo-source-option" onclick="chooseChatPhotoSource('camera')"><span aria-hidden="true">◎</span><b>Kamera</b><small>Ambil foto baru</small></button>
+      <button type="button" class="photo-source-option" onclick="chooseChatPhotoSource('file')"><span aria-hidden="true">▤</span><b>File gambar</b><small>Pilih gambar dari file</small></button>
+    </div>
+    <button type="button" class="soft" style="width:100%;margin-top:12px" onclick="closePhotoSourceModal()">Batal</button>
+  </div>
+</div>
 <div id="photoPreviewModal" class="cs-modal" role="dialog" aria-modal="true">
   <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Foto</h3><img id="photoPreviewImage" class="chat-photo-preview" alt="Pratinjau foto"><p id="photoUploadStatus" class="muted">Periksa foto sebelum dikirim.</p><div class="row spread"><button class="soft" onclick="cancelPhotoPreview()">Batal</button><button class="primary" id="sendPhotoButton" onclick="sendSelectedPhoto()">Kirim Foto</button></div></div>
 </div>
@@ -1375,12 +1401,16 @@ async function runHomeSearch(){
  if(!q){box.innerHTML='';return;}
  // Dukung format ID baru D-12345 dan ID lama RSI-123456.
  // Jangan melakukan pencarian ID sampai angka pertama setelah awalan dimasukkan.
- if(/^(?:D|D-|RSI|RSI-)$/.test(q)){
-  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah D- atau RSI- agar akun yang cocok muncul otomatis.</div>';
+ if(/^(?:R|RS|RSI|RSI-)$/.test(q)){
+  box.innerHTML='';
   return;
  }
- if((/^D-/.test(q)&&!/^D-\d/.test(q))||(/^RSI-/.test(q)&&!/^RSI-\d/.test(q))){
-  box.innerHTML='<div class="card muted">Lanjutkan mengetik angka setelah awalan ID akun.</div>';
+ if(/^RSI-/.test(q)&&!/^RSI-\d/.test(q)){
+  box.innerHTML='';
+  return;
+ }
+ if(/^D-/.test(q)&&!/^D-\d/.test(q)){
+  box.innerHTML='';
   return;
  }
  const unique=new Map();
@@ -1390,7 +1420,9 @@ async function runHomeSearch(){
   if(!id)return;
   const key=id.toLocaleUpperCase('id-ID');
   const name=String(u.name||u.display_name||'Pengguna');
-  if(key.startsWith(q)||name.toLocaleUpperCase('id-ID').includes(q)){
+  const idPrefixSearch=/^RSI-\d/.test(q);
+  const matched=idPrefixSearch ? key.startsWith(q) : (key.startsWith(q)||name.toLocaleUpperCase('id-ID').includes(q));
+  if(matched){
    unique.set(key,{...(unique.get(key)||{}),...u,id,name});
   }
  };
@@ -1450,9 +1482,18 @@ async function searchFriendSuggestions(value){
  const box=$('friendSearchResults');
  const requestId=++friendSuggestionRequest;
  if(!q){status.textContent='Masukkan nama atau ID akun teman.';box.innerHTML='';return;}
+ const upperQ=q.toLocaleUpperCase('id-ID');
+ if(/^(?:R|RS|RSI|RSI-)$/.test(upperQ)){
+  status.textContent='';box.innerHTML='';return;
+ }
+ if(/^RSI-/.test(upperQ)&&!/^RSI-\d/.test(upperQ)){
+  status.textContent='';box.innerHTML='';return;
+ }
  if(q.length<2){status.textContent='Ketik minimal 2 karakter nama atau ID akun.';box.innerHTML='';return;}
  status.textContent='Mencari akun di direktori Supabase...';
  const norm=v=>String(v||'').trim().toLocaleLowerCase('id-ID');
+ const isRsiIdQuery=/^RSI-\d/i.test(q);
+ const matchesQuery=person=>isRsiIdQuery ? norm(person.id).startsWith(norm(q)) : (norm(person.id).includes(norm(q))||norm(person.name).includes(norm(q)));
  const unique=new Map();
  const add=(person)=>{
   if(!person||!person.id)return;
@@ -1475,7 +1516,7 @@ async function searchFriendSuggestions(value){
   if(!profileResult.error){successfulReads++;(profileResult.data||[]).forEach(u=>add({id:u.public_id,name:u.display_name,wa:u.whatsapp||'',bio:'',authId:u.id}));}
   if(!successfulReads)throw directoryResult.error||csResult.error||profileResult.error||new Error('Tidak dapat membaca tabel direktori akun.');
   if(requestId!==friendSuggestionRequest)return;
-  const matches=[...unique.values()].filter(person=>norm(person.id).includes(norm(q))||norm(person.name).includes(norm(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'id-ID'));
+  const matches=[...unique.values()].filter(matchesQuery).sort((a,b)=>String(a.name).localeCompare(String(b.name),'id-ID'));
   remoteUsers=[...new Map([...remoteUsers,...matches].map(u=>[String(u.id).toUpperCase(),u])).values()];
   if(!matches.length){status.textContent='Tidak ada akun yang cocok. Pastikan teman sudah mendaftar dan berhasil tersinkron ke Supabase.';box.innerHTML='';return;}
   status.textContent=`Ditemukan ${matches.length} akun yang cocok.`;
@@ -1488,7 +1529,7 @@ async function searchFriendSuggestions(value){
  }catch(e){
   if(requestId!==friendSuggestionRequest)return;
   console.warn('Pencarian teman Supabase gagal:',e);
-  const matches=[...unique.values()].filter(person=>norm(person.id).includes(norm(q))||norm(person.name).includes(norm(q)));
+  const matches=[...unique.values()].filter(matchesQuery);
   if(matches.length){
    status.textContent='Hasil dari data perangkat. Direktori Supabase belum bisa dibaca.';
    box.innerHTML=matches.map(person=>{
@@ -2464,6 +2505,16 @@ function subscribeToRemoteMessages(chatId,conversationId){
 }
 
 function renderMessages(){
+ const messagesEl=$('messages');
+ // Simpan elemen foto yang sudah berhasil dimuat agar tidak berkedip/memuat ulang
+ // saat pesan baru masuk atau percakapan diperbarui.
+ const previousLoadedImages=new Map();
+ if(messagesEl){messagesEl.querySelectorAll('.chat-image-wrap[data-message-id]').forEach(w=>{
+  const id=w.getAttribute('data-message-id');
+  const img=w.querySelector('img.chat-message-image');
+  const loadedAt=Number(img?.dataset.loadedAt||0);
+  if(id&&img&&img.dataset.loaded==='1'&&img.src&&!img.classList.contains('hidden')&&loadedAt&&Date.now()-loadedAt<50*60*1000)previousLoadedImages.set(id,w);
+ });}
  const arr=messagesByFriend[currentChat]||[];
  const friend=getChatUserByName(currentChat);
  const friendId=String(friend?.id||'');
@@ -2480,7 +2531,7 @@ function renderMessages(){
   const m=entry.item;
   let content='';
   if(m.messageType==='image'){
-   content=`<div class="chat-image-wrap"><div class="muted">Memuat foto...</div><img class="chat-message-image hidden" data-photo-path="${escapeHTML(m.attachmentUrl||'')}" alt="Foto dalam chat" onclick="viewChatImage(this.src)"></div>`;
+   content=`<div class="chat-image-wrap" data-message-id="${escapeHTML(m.id||'')}"><div class="muted">Memuat foto...</div><img class="chat-message-image hidden" data-photo-path="${escapeHTML(m.attachmentUrl||'')}" alt="Foto dalam chat" onclick="viewChatImage(this.src)"></div>`;
   }else if(m.messageType==='location'||m.messageType==='live_location'){
    let loc={};try{loc=JSON.parse(m.text||m.body||'{}')}catch(e){}
    const lat=Number(loc.latitude),lon=Number(loc.longitude),live=m.messageType==='live_location';
@@ -2488,7 +2539,12 @@ function renderMessages(){
   }else content=escapeHTML(m.text||m.body||'');
   return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${content}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
  }).join('');
- $('messages').scrollTop=$('messages').scrollHeight;
+ // Pakai kembali node foto yang sudah tampil agar gambar lama tetap stabil.
+ if(messagesEl&&previousLoadedImages.size){messagesEl.querySelectorAll('.chat-image-wrap[data-message-id]').forEach(newWrap=>{
+  const oldWrap=previousLoadedImages.get(newWrap.getAttribute('data-message-id'));
+  if(oldWrap)newWrap.replaceWith(oldWrap);
+ });}
+ messagesEl.scrollTop=messagesEl.scrollHeight;
  hydrateChatImages();
  hydrateLiveLocationCards();
 }
@@ -2593,7 +2649,14 @@ function requirePrivateChat(){
  if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return false;}
  return true;
 }
-function openPhotoPicker(){if(!requirePrivateChat())return;$('chatPhotoInput').click();}
+function openPhotoPicker(){if(!requirePrivateChat())return;const input=$('chatPhotoInput');if(input)input.click();}
+function closePhotoSourceModal(){$('photoSourceModal').classList.remove('show');}
+function chooseChatPhotoSource(source){
+ if(!requirePrivateChat())return;
+ closePhotoSourceModal();
+ const input=source==='camera'?'chatCameraInput':source==='file'?'chatFileInput':'chatPhotoInput';
+ const el=$(input);if(!el)return;el.value='';el.click();
+}
 function handleSelectedPhoto(file){
  if(!file)return;
  if(!file.type||!file.type.startsWith('image/')){alert('Pilih file gambar yang valid.');$('chatPhotoInput').value='';return;}
@@ -2603,7 +2666,7 @@ function handleSelectedPhoto(file){
  selectedPhotoObjectUrl=URL.createObjectURL(file);
  $('photoPreviewImage').src=selectedPhotoObjectUrl;$('photoUploadStatus').textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';$('sendPhotoButton').disabled=false;$('photoPreviewModal').classList.add('show');
 }
-function cancelPhotoPreview(){ $('photoPreviewModal').classList.remove('show');selectedPhotoFile=null;$('chatPhotoInput').value='';if(selectedPhotoObjectUrl){URL.revokeObjectURL(selectedPhotoObjectUrl);selectedPhotoObjectUrl='';} }
+function cancelPhotoPreview(){ $('photoPreviewModal').classList.remove('show');selectedPhotoFile=null;['chatPhotoInput','chatCameraInput','chatFileInput'].forEach(id=>{if($(id))$(id).value='';});if(selectedPhotoObjectUrl){URL.revokeObjectURL(selectedPhotoObjectUrl);selectedPhotoObjectUrl='';} }
 async function sendSelectedPhoto(){
  if(!selectedPhotoFile||!requirePrivateChat())return;
  const btn=$('sendPhotoButton'),status=$('photoUploadStatus');btn.disabled=true;status.textContent='Mengunggah foto...';
@@ -2621,7 +2684,7 @@ async function sendSelectedPhoto(){
 async function hydrateChatImages(){
  if(!supabaseClient)return;
  const imgs=[...document.querySelectorAll('#messages img[data-photo-path]:not([data-loaded="1"])')];
- for(const img of imgs){const path=img.getAttribute('data-photo-path');if(!path)continue;img.dataset.loaded='1';try{const {data,error}=await supabaseClient.storage.from(CHAT_PHOTO_BUCKET).createSignedUrl(path,3600);if(error)throw error;img.src=data.signedUrl;img.classList.remove('hidden');const wrap=img.closest('.chat-image-wrap');if(wrap){const note=wrap.querySelector('.muted');if(note)note.remove();}}catch(e){const wrap=img.closest('.chat-image-wrap');if(wrap)wrap.innerHTML='<div class="muted">Foto tidak dapat dimuat. Periksa izin penyimpanan.</div>';}}
+ for(const img of imgs){const path=img.getAttribute('data-photo-path');if(!path)continue;img.dataset.loaded='1';try{const {data,error}=await supabaseClient.storage.from(CHAT_PHOTO_BUCKET).createSignedUrl(path,3600);if(error)throw error;img.src=data.signedUrl;img.dataset.loadedAt=String(Date.now());img.classList.remove('hidden');const wrap=img.closest('.chat-image-wrap');if(wrap){const note=wrap.querySelector('.muted');if(note)note.remove();}}catch(e){const wrap=img.closest('.chat-image-wrap');if(wrap)wrap.innerHTML='<div class="muted">Foto tidak dapat dimuat. Periksa izin penyimpanan.</div>';}}
 }
 let liveLocationHydrationRunning=false;
 async function hydrateLiveLocationCards(){
@@ -2758,5 +2821,19 @@ renderChatList();
  }
 })();
 </script>
+<div id="appToast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+ let toastTimer=null;
+ window.alert=function(message){
+  let toast=document.getElementById('appToast');
+  if(!toast){toast=document.createElement('div');toast.id='appToast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast);}
+  toast.textContent=String(message==null?'':message);
+  toast.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{toast.classList.remove('show');},4200);
+ };
+})();
+</script>
 </body>
- </html>
+                                    </html>
