@@ -830,6 +830,13 @@ function applyInviteOnlyInterface(){
  const header=$('normalHeader');if(header&&restricted)header.classList.add('hidden');
  const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
  const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
+ // Akun undangan hanya menampilkan layar chat, atau layar katalog usaha yang dibuka dari chat.
+ const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
+ const chatBack=document.querySelector('#chatScreen header .back');if(chatBack&&restricted){chatBack.style.display='none';chatBack.disabled=true;}
+ if(restricted){
+  document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu'].includes(page.id))page.classList.remove('active');});
+  if(!['salesPlaces','salesMenu'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
+ }
 }
 let isOwnerAccount=!isSharedAppLink && !(readStore('cs_non_owner_account_ids',[]).includes(String(profile.id||'').trim().toUpperCase())) && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
 if(isOwnerAccount){profile.id=OWNER_ACCOUNT_CODE;saveStore('cs_profile',profile);}
@@ -854,6 +861,10 @@ function makeAccountId(){
  throw new Error('Kode akun unik tidak berhasil dibuat. Silakan coba lagi.');
 }
 let CURRENT_USER_ID=profile.id||'';
+if(CURRENT_USER_ID && inviteAccountCode && inviteAccountCode!==String(CURRENT_USER_ID).trim().toUpperCase() && localStorage.getItem('cs_registered')==='true'){
+ localStorage.setItem(inviteOnlyKey(CURRENT_USER_ID),'true');
+ localStorage.setItem(inviteTargetKey(CURRENT_USER_ID),inviteAccountCode);
+}
 if(isOwnerAccount){
  CURRENT_USER_ID=OWNER_ACCOUNT_CODE;
  profile.id=CURRENT_USER_ID;
@@ -972,7 +983,7 @@ async function completeRegistration(){
  const synced=await syncProfileToSupabase();
  if(!synced)alert('Akun tersimpan di perangkat, tetapi belum berhasil disinkronkan ke Supabase.\n\nAlasan: '+(supabaseLastSyncError||'Penyebab belum diketahui')+'\n\nPerbaiki penyebab tersebut, lalu buka kembali aplikasi untuk mencoba sinkronisasi.');
  $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
- if(isInviteOnlyAccount()){openPage('chatList','CHAT',true);applyInviteOnlyInterface();renderChatList();const target=restrictedInviterCode();if(target)await openInviterChat(target);}
+ if(isInviteOnlyAccount()){applyInviteOnlyInterface();const target=restrictedInviterCode();if(target)await openInviterChat(target);}
  else{openPage('home','BERANDA');renderAccount();renderChatList();renderGroups();renderFeed();if(inviteAccountCode){await openInviterChat(inviteAccountCode);}}
 }
 let approval=readStore('cs_approval',false)===true;
@@ -1057,7 +1068,12 @@ function goBack(){
  syncFriendSearchFab();
 }
 function openPage(id,title,skipHistory=false){
- if(isInviteOnlyAccount() && !['chatList','salesPlaces','salesMenu'].includes(id)){alert('Akun undangan hanya dapat mengakses chat dengan pengundang dan melihat jualannya.');return;}
+ if(isInviteOnlyAccount() && !['salesPlaces','salesMenu'].includes(id)){
+  alert('Akun undangan hanya dapat menggunakan percakapan dengan pengundang dan melihat usaha pengundang.');
+  applyInviteOnlyInterface();
+  const target=restrictedInviterCode();if(target && $('chatScreen').classList.contains('hidden'))openInviterChat(target);
+  return;
+ }
  if(id==='aboutApp'&&(!isOwnerAccount||isSharedAppLink)){alert('Fitur Tentang Aplikasi hanya tersedia untuk pemilik aplikasi.');return;}
  if(!skipHistory && id!==currentPageId && $(currentPageId)){pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});}
  currentPageId=id;
@@ -1093,7 +1109,7 @@ function openPage(id,title,skipHistory=false){
 }
 
 function navTo(id,title,btn){
- if(isInviteOnlyAccount() && id!=='chatList'){alert('Akun undangan hanya dapat mengakses fitur Chat.');applyInviteOnlyInterface();return;}
+ if(isInviteOnlyAccount()){alert('Akun undangan tidak memiliki akses ke navigasi aplikasi.');applyInviteOnlyInterface();return;}
  openPage(id,title);
  syncFriendSearchFab();
  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('bottomNav').style.visibility='visible';$('bottomNav').style.opacity='1';$('bottomNav').style.pointerEvents='auto';
@@ -1752,7 +1768,7 @@ function openChat(name,friendId=null){
  $('bottomNav').classList.remove('hidden');
  $('bottomNav').style.display='flex';
  $('chatScreen').classList.remove('hidden');
- if(isInviteOnlyAccount())applyInviteOnlyInterface();
+ if(isInviteOnlyAccount()){currentPageId='chatList';applyInviteOnlyInterface();}
  // Tombol Cari Teman disembunyikan saat percakapan dibuka.
  syncFriendSearchFab();
  $('messageInput').value='';
@@ -2058,18 +2074,25 @@ function getCurrentChatFriend(){
   friends.find(u=>String(u.name||'')===chatId)||null;
 }
 async function viewSales(){
- const friend=getCurrentChatFriend();
+ let friend=getCurrentChatFriend();
+ if(isInviteOnlyAccount()){
+  const target=restrictedInviterCode();
+  friend=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').trim().toUpperCase()===target)||friend;
+  if(!target||!friend||String(friend.id||'').trim().toUpperCase()!==target){alert('Usaha yang dapat dilihat hanya milik orang yang mengirimkan link.');return;}
+  if(String(currentChatFriendId||'').trim().toUpperCase()!==target){openInviterChat(target);return;}
+ }
  if(!friend||!friend.id){alert('ID akun teman tidak ditemukan. Tutup chat lalu buka kembali dari daftar Chat.');return;}
  selectedSalesOwnerCode=String(friend.id).trim().toUpperCase();
  openPage('salesPlaces','TEMPAT BELANJA');
- $('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat belanja...</div>';
+ $('salesPlacesContent').innerHTML=(isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'')+'<div class="card muted">Memuat tempat belanja...</div>';
  try{
   const places=await fetchShoppingPlaces(selectedSalesOwnerCode);
-  $('salesPlacesContent').innerHTML=`<div class="card"><b>Tempat Belanja ${escapeHTML(friend.name||selectedSalesOwnerCode)}</b><div class="muted">ID akun: ${escapeHTML(selectedSalesOwnerCode)}</div></div>`+
+  $('salesPlacesContent').innerHTML=(isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'')+`<div class="card"><b>Tempat Belanja ${escapeHTML(friend.name||selectedSalesOwnerCode)}</b><div class="muted">ID akun: ${escapeHTML(selectedSalesOwnerCode)}</div></div>`+
    (places.map(p=>`<button class="setting" style="width:100%" onclick="openSalesPlace('${escapeHTML(p.id)}')"><span class="setting-icon">🛍</span><span style="flex:1"><b>${escapeHTML(p.name)}</b><div class="muted">${(p.menus||[]).length} menu</div></span><span>›</span></button>`).join('')||'<div class="card muted">Teman ini belum menambahkan tempat belanja.</div>');
  }catch(e){$('salesPlacesContent').innerHTML='<div class="card">Tempat belanja belum dapat dimuat dari Supabase.<p class="muted">'+escapeHTML(e?.message||String(e))+'</p><button class="soft" onclick="viewSales()">Coba Lagi</button></div>';}
 }
 async function openSalesPlace(placeId){
+ if(isInviteOnlyAccount() && String(selectedSalesOwnerCode||'').trim().toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat melihat usaha pengundang.');return;}
  selectedSalesPlaceId=placeId;
  currentSalesPlace=null;
  openPage('salesMenu','MENU JUALAN');
@@ -2080,6 +2103,7 @@ async function openSalesPlace(placeId){
   if(!place)throw new Error('Tempat belanja tidak ditemukan atau sudah dihapus.');
   currentSalesPlace=place;
   renderSalesMenu(place);
+  if(isInviteOnlyAccount())$('salesMenuContent').insertAdjacentHTML('afterbegin','<button class="soft" style="width:100%;margin-bottom:10px" onclick="viewSales()">← Kembali ke tempat usaha</button><button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">Kembali ke chat</button>');
  }catch(e){$('salesMenuContent').innerHTML='<div class="card">'+escapeHTML(e?.message||String(e))+'</div>';}
 }
 function getSalesOrderLines(place){
@@ -2208,6 +2232,7 @@ async function sendSalesOrder(){
  }
 }
 function leaveChat(){
+ if(isInviteOnlyAccount()){const target=restrictedInviterCode();if(target)openInviterChat(target);applyInviteOnlyInterface();return;}
  if(activeChatRealtimeChannel&&supabaseClient){
   try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
   activeChatRealtimeChannel=null;
@@ -2639,6 +2664,10 @@ function stopLiveLocationTimerOnly(){if(liveLocationTimer){clearInterval(liveLoc
 async function stopLiveLocationSharing(shareId=activeLiveShareId,automatic=false){
  if(!shareId)return;try{await getVerifiedChatSession();const now=new Date().toISOString();const {error}=await supabaseClient.from('cs_live_locations').update({stopped_at:now,updated_at:now}).eq('id',shareId).eq('sender_id',supabaseAuthUser.id);if(error)throw error;if(activeLiveShareId===shareId){activeLiveShareId='';stopLiveLocationTimerOnly();}if(currentChat)await refreshRemoteMessages(currentChat,true);if(!automatic)alert('Berbagi lokasi langsung telah dihentikan.');}catch(e){alert('Lokasi langsung belum dapat dihentikan di server. '+(e?.message||String(e)));}
 }
+function returnToInviterChat(){
+ if(!isInviteOnlyAccount())return goBack();
+ const target=restrictedInviterCode();if(target)openInviterChat(target);
+}
 async function openInviterChat(code){
  const targetCode=String(code||restrictedInviterCode()||'').trim().toUpperCase();if(!targetCode||targetCode===String(CURRENT_USER_ID).toUpperCase())return;
  try{await refreshRemoteDirectories();}catch(e){}
@@ -2650,6 +2679,7 @@ async function openInviterChat(code){
  if(isInviteOnlyAccount())applyInviteOnlyInterface();
 }
 async function copyChatInviteLink(){
+ if(isInviteOnlyAccount()){alert('Akun undangan tidak dapat membuat atau membagikan link undangan.');return;}
  if(!CURRENT_USER_ID){alert('ID akun belum tersedia.');return;}
  const base=window.location.origin+window.location.pathname;const link=base+'?invite='+encodeURIComponent(String(CURRENT_USER_ID).toUpperCase());
  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);}else{const ta=document.createElement('textarea');ta.value=link;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');}
@@ -2712,4 +2742,4 @@ renderChatList();
 })();
 </script>
 </body>
- </html>
+                                                                                                      </html>
