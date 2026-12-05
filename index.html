@@ -85,6 +85,19 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .shopping-variant-input input{min-width:0;width:100%;padding:10px;border:1px solid #dce6f2;border-radius:8px}
 .qty-control{display:flex;align-items:center;gap:10px}
 .qty-control button{width:32px;height:32px;border-radius:8px;background:#e8f1ff;color:#2866b3;font-weight:bold}
+
+.chat-extra-actions{display:flex;gap:5px;align-items:center;flex-shrink:0}
+.chat-extra-actions button{width:38px;height:42px;border-radius:12px;background:#edf4ff;color:#2866b3;font-size:19px}
+.chat-photo-preview{max-width:100%;max-height:55vh;display:block;border-radius:12px;margin:12px auto;object-fit:contain}
+.cs-modal{position:fixed;inset:0;z-index:30000;background:#172b4380;display:none;align-items:center;justify-content:center;padding:18px}
+.cs-modal.show{display:flex}
+.cs-modal-card{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 35px #172b4340}
+.chat-message-image{display:block;max-width:min(260px,65vw);max-height:340px;object-fit:contain;border-radius:10px;cursor:pointer}
+.location-card{min-width:210px;max-width:280px;background:#f6f9ff;border:1px solid #d7e5f7;border-radius:12px;overflow:hidden}
+.location-card .location-symbol{font-size:42px;text-align:center;padding:18px;background:#e7f0ff}
+.location-card .location-info{padding:10px}
+.location-card button{margin-top:8px;background:#3478d4;color:#fff;padding:8px 10px;border-radius:8px}
+.invite-link-text{font-size:12px;overflow-wrap:anywhere;background:#f4f8ff;border-radius:8px;padding:10px;margin:8px 0}
 @media(max-width:380px){
  .post-actions{gap:15px}
  .post-actions button{font-size:13px}
@@ -198,6 +211,12 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
     <p id="profileWa" class="muted">WhatsApp belum ditambahkan</p>
     <button class="soft" onclick="openPage('editAccount','EDIT AKUN')">Edit Akun</button>
   </div>
+  <button class="setting" onclick="copyChatInviteLink()">
+    <span class="setting-icon">🔗</span>
+    <span style="flex:1"><b>Salin Link Chat</b><div class="muted">Undang orang untuk mendaftar dan langsung chat dengan kamu</div></span>
+    <span style="color:#7b8ba0">⧉</span>
+  </button>
+  <div id="inviteLinkStatus" class="muted" style="margin:0 2px 12px"></div>
   <h3>Postingan Saya</h3>
   <div id="myPosts"></div>
   <button class="primary" onclick="openPage('create','BUAT POSTINGAN')">＋ Buat Postingan</button>
@@ -349,6 +368,11 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
     </div>
     <div class="messages" id="messages"></div>
     <div class="composer">
+      <div class="chat-extra-actions">
+        <button type="button" onclick="openPhotoPicker()" aria-label="Kirim foto" title="Kirim foto">▧</button>
+        <button type="button" onclick="openLocationMenu()" aria-label="Kirim lokasi" title="Kirim lokasi">⌖</button>
+      </div>
+      <input id="chatPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleSelectedPhoto(this.files&&this.files[0])">
       <textarea id="messageInput" rows="1" placeholder="Tulis pesan..." oninput="resizeInput(this)" onkeydown="handleEnter(event)"></textarea>
       <button class="send" onclick="sendMessage()" aria-label="Kirim pesan">➤</button>
     </div>
@@ -376,6 +400,12 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
   <button data-page="account" onclick="navTo('account','AKUN',this)"><span>♙</span>Akun</button>
 </nav>
 
+<div id="photoPreviewModal" class="cs-modal" role="dialog" aria-modal="true">
+  <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Foto</h3><img id="photoPreviewImage" class="chat-photo-preview" alt="Pratinjau foto"><p id="photoUploadStatus" class="muted">Periksa foto sebelum dikirim.</p><div class="row spread"><button class="soft" onclick="cancelPhotoPreview()">Batal</button><button class="primary" id="sendPhotoButton" onclick="sendSelectedPhoto()">Kirim Foto</button></div></div>
+</div>
+<div id="locationModal" class="cs-modal" role="dialog" aria-modal="true">
+  <div class="cs-modal-card"><h3 style="margin-top:0">Kirim Lokasi</h3><p class="muted">Pilih cara berbagi lokasi. Lokasi hanya dikirim setelah kamu menyetujuinya.</p><button class="setting" onclick="sendCurrentLocation()"><span class="setting-icon">⌖</span><span><b>Kirim Lokasi Saat Ini</b><div class="muted">Kirim satu titik lokasi</div></span></button><button class="setting" onclick="showLiveLocationDurations()"><span class="setting-icon">◉</span><span><b>Bagikan Lokasi Langsung</b><div class="muted">Perbarui posisi selama durasi yang dipilih</div></span></button><div id="liveLocationDurationBox" class="hidden"><label for="liveLocationDuration">Durasi berbagi lokasi</label><select id="liveLocationDuration" style="width:100%;padding:10px;border:1px solid #dce6f2;border-radius:8px;margin:8px 0 12px"><option value="15">15 menit</option><option value="60">1 jam</option><option value="480">8 jam</option></select><button class="primary" style="width:100%" onclick="startLiveLocationSharing()">Mulai Berbagi Lokasi</button></div><button class="soft" style="width:100%;margin-top:8px" onclick="closeLocationMenu()">Batal</button></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -746,7 +776,9 @@ let profile=readStore('cs_profile',{name:'Pengguna',bio:'',wa:''});
 const OWNER_ACCOUNT_CODE='RSI-150710';
 const LEGACY_OWNER_ACCOUNT_CODES=['RSD-150710','RUSDI-150710','RUSDI - 150710'];
 const wasRegistered=localStorage.getItem('cs_registered')==='true';
-const isSharedAppLink=new URLSearchParams(window.location.search).get('shared')==='1';
+const currentUrlParams=new URLSearchParams(window.location.search);
+const isSharedAppLink=currentUrlParams.get('shared')==='1';
+const inviteAccountCode=String(currentUrlParams.get('invite')||'').trim().toUpperCase();
 let isOwnerAccount=!isSharedAppLink && !(readStore('cs_non_owner_account_ids',[]).includes(String(profile.id||'').trim().toUpperCase())) && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
 if(isOwnerAccount){profile.id=OWNER_ACCOUNT_CODE;saveStore('cs_profile',profile);}
 function updateOwnerMenu(){
@@ -854,7 +886,7 @@ async function completeRegistration(){
  const adding=isAddingAccount;
  const normalizedName=name.trim().toLocaleLowerCase('id-ID');
  // Akun tambahan selalu memiliki ID dan sesi Supabase sendiri; tidak mengambil hak owner dari nama.
- isOwnerAccount=!adding&&!isSharedAppLink&&normalizedName.startsWith('rusdi');
+ isOwnerAccount=!adding&&!isSharedAppLink&&!inviteAccountCode&&normalizedName.startsWith('rusdi');
  CURRENT_USER_ID=isOwnerAccount?OWNER_ACCOUNT_CODE:makeAccountId();
  if(adding){
   const nonOwners=readStore('cs_non_owner_account_ids',[]);if(!nonOwners.includes(CURRENT_USER_ID))nonOwners.push(CURRENT_USER_ID);saveStore('cs_non_owner_account_ids',nonOwners);
@@ -885,6 +917,7 @@ async function completeRegistration(){
  if(!synced)alert('Akun tersimpan di perangkat, tetapi belum berhasil disinkronkan ke Supabase.\n\nAlasan: '+(supabaseLastSyncError||'Penyebab belum diketahui')+'\n\nPerbaiki penyebab tersebut, lalu buka kembali aplikasi untuk mencoba sinkronisasi.');
  $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
  openPage('home','BERANDA'); renderAccount();renderChatList();renderGroups();renderFeed();
+ if(inviteAccountCode){await openInviterChat(inviteAccountCode);}
 }
 let approval=readStore('cs_approval',false)===true;
 let chatRequests=readStore('cs_chat_requests',{});
@@ -2186,9 +2219,19 @@ function renderMessages(){
    return `<div class="muted" style="text-align:center;padding:9px 12px;background:#fff;border:1px solid #e0e9f3;border-radius:10px">${text}<span class="message-time" style="display:block">${escapeHTML(formatTime(entry.at))}</span></div>`;
   }
   const m=entry.item;
-  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${escapeHTML(m.text||m.body||'')}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
+  let content='';
+  if(m.messageType==='image'){
+   content=`<div class="chat-image-wrap"><div class="muted">Memuat foto...</div><img class="chat-message-image hidden" data-photo-path="${escapeHTML(m.attachmentUrl||'')}" alt="Foto dalam chat" onclick="viewChatImage(this.src)"></div>`;
+  }else if(m.messageType==='location'||m.messageType==='live_location'){
+   let loc={};try{loc=JSON.parse(m.text||m.body||'{}')}catch(e){}
+   const lat=Number(loc.latitude),lon=Number(loc.longitude),live=m.messageType==='live_location';
+   content=`<div class="location-card" ${live&&loc.share_id?`data-share-id="${escapeHTML(loc.share_id)}"`:''}><div class="location-symbol">📍</div><div class="location-info"><b>${live?'Lokasi langsung':'Lokasi saat ini'}</b><div class="muted" data-location-coords>${Number.isFinite(lat)&&Number.isFinite(lon)?lat.toFixed(5)+', '+lon.toFixed(5):'Koordinat tidak tersedia'}</div>${live?`<div class="muted" data-live-status>${escapeHTML(loc.status==='stopped'?'Berbagi lokasi berakhir':'Lokasi terakhir dibagikan')}</div>`:''}<button data-location-map onclick="openMapLocation(${Number.isFinite(lat)?lat:'null'},${Number.isFinite(lon)?lon:'null'})">Lihat Lokasi</button>${live&&m.mine&&loc.share_id&&loc.status!=='stopped'?`<button data-stop-share style="background:#b93838;margin-left:4px" onclick="stopLiveLocationSharing('${escapeHTML(loc.share_id)}')">Berhenti Berbagi</button>`:''}</div></div>`;
+  }else content=escapeHTML(m.text||m.body||'');
+  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${content}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
  }).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
+ hydrateChatImages();
+ hydrateLiveLocationCards();
 }
 
 async function refreshRemoteMessages(chatId,quiet=false){
@@ -2277,6 +2320,106 @@ async function sendMessage(){
   if(sendButton)sendButton.disabled=false;
  }
 }
+// === Fitur tambahan: foto, lokasi, dan link undangan chat ===
+let selectedPhotoFile=null, selectedPhotoObjectUrl='';
+let liveLocationWatchId=null, liveLocationTimer=null, activeLiveShareId='';
+const CHAT_PHOTO_BUCKET='cs-chat-photos';
+function requirePrivateChat(){
+ if(!currentChat||String(currentChat).startsWith('group:')){alert('Fitur ini saat ini hanya tersedia untuk chat pribadi.');return false;}
+ if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return false;}
+ return true;
+}
+function openPhotoPicker(){if(!requirePrivateChat())return;$('chatPhotoInput').click();}
+function handleSelectedPhoto(file){
+ if(!file)return;
+ if(!file.type||!file.type.startsWith('image/')){alert('Pilih file gambar yang valid.');$('chatPhotoInput').value='';return;}
+ if(file.size>8*1024*1024){alert('Ukuran foto maksimal 8 MB. Pilih foto yang lebih kecil.');$('chatPhotoInput').value='';return;}
+ selectedPhotoFile=file;
+ if(selectedPhotoObjectUrl)URL.revokeObjectURL(selectedPhotoObjectUrl);
+ selectedPhotoObjectUrl=URL.createObjectURL(file);
+ $('photoPreviewImage').src=selectedPhotoObjectUrl;$('photoUploadStatus').textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';$('sendPhotoButton').disabled=false;$('photoPreviewModal').classList.add('show');
+}
+function cancelPhotoPreview(){ $('photoPreviewModal').classList.remove('show');selectedPhotoFile=null;$('chatPhotoInput').value='';if(selectedPhotoObjectUrl){URL.revokeObjectURL(selectedPhotoObjectUrl);selectedPhotoObjectUrl='';} }
+async function sendSelectedPhoto(){
+ if(!selectedPhotoFile||!requirePrivateChat())return;
+ const btn=$('sendPhotoButton'),status=$('photoUploadStatus');btn.disabled=true;status.textContent='Mengunggah foto...';
+ try{
+  await getVerifiedChatSession();const {conversationId}=await getOrCreateDirectConversation(currentChat);
+  const ext=(selectedPhotoFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path=conversationId+'/'+supabaseAuthUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.'+ext;
+  const {error:uploadError}=await supabaseClient.storage.from(CHAT_PHOTO_BUCKET).upload(path,selectedPhotoFile,{contentType:selectedPhotoFile.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:'',message_type:'image',attachment_url:path}).select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at').single();
+  if(error){try{await supabaseClient.storage.from(CHAT_PHOTO_BUCKET).remove([path]);}catch(e){}throw error;}
+  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);arr.push({id:data.id,text:'',mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:'image',attachmentUrl:path});saveStore('cs_messages',messagesByFriend);cancelPhotoPreview();renderMessages();await refreshRemoteMessages(currentChat,true);
+ }catch(e){console.error('Gagal mengirim foto:',e);status.textContent='Foto belum terkirim: '+(e?.message||String(e));btn.disabled=false;alert('Foto belum berhasil dikirim. Pastikan bucket cs-chat-photos dan kebijakan akses Supabase sudah dibuat. '+(e?.message||''));}
+}
+async function hydrateChatImages(){
+ if(!supabaseClient)return;
+ const imgs=[...document.querySelectorAll('#messages img[data-photo-path]:not([data-loaded="1"])')];
+ for(const img of imgs){const path=img.getAttribute('data-photo-path');if(!path)continue;img.dataset.loaded='1';try{const {data,error}=await supabaseClient.storage.from(CHAT_PHOTO_BUCKET).createSignedUrl(path,3600);if(error)throw error;img.src=data.signedUrl;img.classList.remove('hidden');const wrap=img.closest('.chat-image-wrap');if(wrap){const note=wrap.querySelector('.muted');if(note)note.remove();}}catch(e){const wrap=img.closest('.chat-image-wrap');if(wrap)wrap.innerHTML='<div class="muted">Foto tidak dapat dimuat. Periksa izin penyimpanan.</div>';}}
+}
+let liveLocationHydrationRunning=false;
+async function hydrateLiveLocationCards(){
+ if(liveLocationHydrationRunning||!supabaseClient)return;
+ const cards=[...document.querySelectorAll('#messages .location-card[data-share-id]')];
+ const ids=[...new Set(cards.map(c=>c.getAttribute('data-share-id')).filter(Boolean))];if(!ids.length)return;
+ liveLocationHydrationRunning=true;
+ try{const {data,error}=await supabaseClient.from('cs_live_locations').select('id,latitude,longitude,expires_at,stopped_at,updated_at').in('id',ids);if(error)throw error;
+  for(const loc of (data||[])){document.querySelectorAll('#messages .location-card[data-share-id="'+CSS.escape(String(loc.id))+'"]').forEach(card=>{const coords=card.querySelector('[data-location-coords]');const btn=card.querySelector('[data-location-map]');const status=card.querySelector('[data-live-status]');if(coords)coords.textContent=Number(loc.latitude).toFixed(5)+', '+Number(loc.longitude).toFixed(5);if(btn)btn.onclick=()=>openMapLocation(Number(loc.latitude),Number(loc.longitude));if(status){const ended=!!loc.stopped_at||new Date(loc.expires_at).getTime()<=Date.now();status.textContent=ended?'Berbagi lokasi berakhir':('Diperbarui '+formatTime(loc.updated_at));const stop=card.querySelector('[data-stop-share]');if(stop)stop.style.display=ended?'none':'';}});}
+ }catch(e){console.warn('Status lokasi langsung belum dapat diperbarui:',e.message)}finally{liveLocationHydrationRunning=false;}
+}
+function viewChatImage(src){if(!src)return;const w=window.open();if(w){w.document.write('<title>Foto Chat</title><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+String(src).replace(/"/g,'&quot;')+'" style="max-width:100%;max-height:100vh;object-fit:contain"></body>');w.document.close();}else alert('Browser memblokir pembukaan foto. Tekan dan tahan foto untuk membukanya.');}
+function openLocationMenu(){if(!requirePrivateChat())return;$('liveLocationDurationBox').classList.add('hidden');$('locationModal').classList.add('show');}
+function closeLocationMenu(){$('locationModal').classList.remove('show');}
+function showLiveLocationDurations(){$('liveLocationDurationBox').classList.remove('hidden');}
+function openMapLocation(lat,lon){if(!Number.isFinite(lat)||!Number.isFinite(lon)){alert('Koordinat lokasi tidak tersedia.');return;}window.open('https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon),'_blank','noopener');}
+function getCurrentPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Perangkat atau browser tidak mendukung lokasi.'));return;}navigator.geolocation.getCurrentPosition(resolve,e=>reject(new Error(e.code===1?'Izin lokasi ditolak. Izinkan akses lokasi pada pengaturan browser atau HP.':e.code===2?'Lokasi tidak tersedia. Aktifkan GPS lalu coba lagi.':'Permintaan lokasi terlalu lama. Coba lagi di tempat dengan sinyal GPS yang baik.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
+async function sendLocationMessage(latitude,longitude,type='location',extra={}){
+ await getVerifiedChatSession();const {conversationId}=await getOrCreateDirectConversation(currentChat);
+ const body=JSON.stringify({latitude,longitude,...extra});
+ const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body,message_type:type}).select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at').single();if(error)throw error;
+ const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:type});saveStore('cs_messages',messagesByFriend);renderMessages();await refreshRemoteMessages(currentChat,true);
+}
+async function sendCurrentLocation(){if(!requirePrivateChat())return;const modal=$('locationModal');try{modal.classList.remove('show');const pos=await getCurrentPosition();await sendLocationMessage(pos.coords.latitude,pos.coords.longitude,'location',{accuracy:Math.round(pos.coords.accuracy||0),sent_at:new Date().toISOString()});}catch(e){alert('Lokasi belum berhasil dikirim. '+(e?.message||String(e)));}}
+async function startLiveLocationSharing(){
+ if(!requirePrivateChat())return;
+ if(!navigator.geolocation){alert('Browser tidak mendukung lokasi.');return;}
+ const durationMinutes=Number($('liveLocationDuration').value)||15;
+ try{
+  closeLocationMenu();const pos=await getCurrentPosition();await getVerifiedChatSession();const {conversationId}=await getOrCreateDirectConversation(currentChat);
+  const shareId=crypto.randomUUID?crypto.randomUUID():('share-'+Date.now()+'-'+Math.random().toString(36).slice(2));const started=new Date(),expires=new Date(started.getTime()+durationMinutes*60000);
+  const payload={id:shareId,conversation_id:conversationId,sender_id:supabaseAuthUser.id,latitude:pos.coords.latitude,longitude:pos.coords.longitude,started_at:started.toISOString(),expires_at:expires.toISOString(),stopped_at:null,updated_at:started.toISOString()};
+  const {error}=await supabaseClient.from('cs_live_locations').insert(payload);if(error)throw error;
+  activeLiveShareId=shareId;await sendLocationMessage(pos.coords.latitude,pos.coords.longitude,'live_location',{share_id:shareId,status:'active',expires_at:expires.toISOString(),latitude:pos.coords.latitude,longitude:pos.coords.longitude});
+  beginLiveLocationUpdates(shareId,expires.getTime());alert('Berbagi lokasi langsung dimulai. Pembaruan berjalan saat halaman chat tetap terbuka dan izin lokasi tersedia.');
+ }catch(e){alert('Berbagi lokasi belum dapat dimulai. Pastikan tabel cs_live_locations dan kebijakan RLS sudah dibuat. '+(e?.message||String(e)));}
+}
+function beginLiveLocationUpdates(shareId,expiresAt){
+ stopLiveLocationTimerOnly();
+ const update=async()=>{if(activeLiveShareId!==shareId)return;if(Date.now()>=expiresAt){await stopLiveLocationSharing(shareId,true);return;}try{const pos=await getCurrentPosition();const patch={latitude:pos.coords.latitude,longitude:pos.coords.longitude,updated_at:new Date().toISOString()};const {error}=await supabaseClient.from('cs_live_locations').update(patch).eq('id',shareId).eq('sender_id',supabaseAuthUser.id).is('stopped_at',null);if(error)throw error;if(currentChat&&!String(currentChat).startsWith('group:'))await refreshRemoteMessages(currentChat,true);}catch(e){console.warn('Pembaruan lokasi langsung gagal:',e);}}
+ liveLocationTimer=setInterval(update,15000);
+}
+function stopLiveLocationTimerOnly(){if(liveLocationTimer){clearInterval(liveLocationTimer);liveLocationTimer=null;}if(liveLocationWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(liveLocationWatchId);liveLocationWatchId=null;}}
+async function stopLiveLocationSharing(shareId=activeLiveShareId,automatic=false){
+ if(!shareId)return;try{await getVerifiedChatSession();const now=new Date().toISOString();const {error}=await supabaseClient.from('cs_live_locations').update({stopped_at:now,updated_at:now}).eq('id',shareId).eq('sender_id',supabaseAuthUser.id);if(error)throw error;if(activeLiveShareId===shareId){activeLiveShareId='';stopLiveLocationTimerOnly();}if(currentChat)await refreshRemoteMessages(currentChat,true);if(!automatic)alert('Berbagi lokasi langsung telah dihentikan.');}catch(e){alert('Lokasi langsung belum dapat dihentikan di server. '+(e?.message||String(e)));}
+}
+async function openInviterChat(code){
+ const targetCode=String(code||'').trim().toUpperCase();if(!targetCode||targetCode===String(CURRENT_USER_ID).toUpperCase())return;
+ try{await refreshRemoteDirectories();}catch(e){}
+ let inviter=[...remoteUsers,...allKnownUsers()].find(u=>String(u.id||'').trim().toUpperCase()===targetCode);
+ if(!inviter){alert('Akun pemilik link belum ditemukan di Supabase. Pastikan pemilik link sudah tersinkron, lalu buka kembali link undangan.');return;}
+ if(!inviter.authId){alert('Profil pemilik link ditemukan, tetapi belum memiliki UUID Supabase yang dapat digunakan untuk membuat chat.');return;}
+ if(!friends.some(f=>String(f.id).toUpperCase()===targetCode)){friends.push({...inviter});saveStore('cs_friends',friends);renderChatList();}
+ openChatById(inviter.id);
+}
+async function copyChatInviteLink(){
+ if(!CURRENT_USER_ID){alert('ID akun belum tersedia.');return;}
+ const base=window.location.origin+window.location.pathname;const link=base+'?invite='+encodeURIComponent(String(CURRENT_USER_ID).toUpperCase());
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);}else{const ta=document.createElement('textarea');ta.value=link;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');}
+  $('inviteLinkStatus').textContent='Link berhasil disalin: '+link;alert('Link Chat berhasil disalin. Bagikan kepada orang yang ingin kamu ajak chat.');
+ }catch(e){$('inviteLinkStatus').textContent='Salin link secara manual: '+link;alert('Link belum dapat disalin otomatis. Salin link berikut secara manual:\n'+link);}
+}
 function handleEnter(e){
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}
 }
@@ -2289,6 +2432,8 @@ function escapeHTML(s){
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  }[c]));
 }
+
+setInterval(()=>{if(!$('chatScreen').classList.contains('hidden'))hydrateLiveLocationCards();},15000);
 
 seedPosts();
 if(localStorage.getItem('cs_registered')!=='true'){
@@ -2314,8 +2459,10 @@ renderChatList();
 (async()=>{
  try{
   await initSupabase();
-  if(localStorage.getItem('cs_registered')==='true')await syncProfileToSupabase();
-  else await refreshRemoteDirectories();
+  if(localStorage.getItem('cs_registered')==='true'){
+   await syncProfileToSupabase();
+   if(inviteAccountCode)await openInviterChat(inviteAccountCode);
+  }else await refreshRemoteDirectories();
  }catch(e){
   console.warn('Supabase belum siap:',e);
   supabaseStatus('Mode perangkat aktif; sinkronisasi Supabase belum berhasil: '+(e?.message||e));
