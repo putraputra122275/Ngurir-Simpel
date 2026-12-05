@@ -266,8 +266,11 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
     <button class="primary" onclick="saveShoppingPlace()">Simpan Usaha</button>
     <button class="soft" id="cancelPlaceEdit" onclick="cancelShoppingPlaceEdit()" style="margin-left:5px">Batal</button>
   </div>
+</section>
+<section class="page" id="businessManage">
+  <div id="businessManageContent"></div>
   <div class="card hidden" id="shoppingMenuEditor">
-    <h3 style="margin-top:0">Kelola Menu Jualan</h3>
+    <h3 style="margin-top:0" id="shoppingMenuEditorTitle">＋ Tambah Menu</h3>
     <p class="muted">Tempat usaha: <b id="shoppingMenuPlaceName">-</b></p>
     <select id="menuPlaceSelect" class="hidden" onchange="renderMenuEditor()"><option value="">Pilih tempat belanja</option></select>
     <label>Nama menu</label>
@@ -357,7 +360,7 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
   <div class="friend-search-box" style="max-height:85vh;overflow:auto">
     <h3 id="friendSearchTitle">Cari Teman</h3>
     <p class="muted">Masukkan ID atau nama akun teman. Hasil dicari dari Supabase dan akun yang sudah tersimpan di perangkat ini.</p>
-    <input id="friendIdToAdd" type="search" placeholder="Masukkan ID akun lengkap..." autocomplete="off" oninput="searchFriendSuggestions(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFriendSuggestions(this.value)}">
+    <input id="friendIdToAdd" type="search" placeholder="Masukkan nama atau ID akun..." autocomplete="off" oninput="searchFriendSuggestions(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFriendSuggestions(this.value)}">
     <div id="friendSearchStatus" class="muted" style="margin:8px 0 12px">Mulai ketik nama atau ID akun.</div>
     <div id="friendSearchResults"></div>
     <div class="friend-search-actions" style="margin-top:14px">
@@ -464,7 +467,7 @@ let supabaseLastSyncError='';
 // token lama yang tertinggal pada key tersebut. Key akun lain tidak disentuh.
 async function createFreshSupabaseSessionForNewAccount(){
  const publicId=String(CURRENT_USER_ID||'').trim().toUpperCase();
- if(!/^RSI-\\d{6}$/.test(publicId))throw new Error('ID akun tambahan tidak valid.');
+ if(!/^RSI-\d{6}$/.test(publicId))throw new Error('ID akun tambahan tidak valid.');
  const authKey='cs-chatsaya-auth-'+publicId.toLowerCase();
  localStorage.setItem('cs_supabase_storage_key',authKey);
  localStorage.removeItem(authKey);
@@ -480,7 +483,7 @@ async function createFreshSupabaseSessionForNewAccount(){
   const {error:signOutError}=await supabaseClient.auth.signOut({scope:'local'});
   if(signOutError)throw signOutError;
  }
- const {data,error}=await supabaseClient.auth.signInAnonymously();
+ const {data,error}=await supabaseClient.auth.signInAnonymously({options:{data:{display_name:String(profile.name||'Pengguna').trim(),whatsapp:String(profile.wa||'').trim(),account_code:publicId}}});
  if(error){
   const message=error.message||String(error);
   if(/anonymous|disabled|not enabled|signups not allowed/i.test(message)){
@@ -501,7 +504,7 @@ async function createFreshSupabaseSessionForNewAccount(){
  supabaseAuthUser=authUser;
  return authUser;
 }
-async function syncProfileToSupabase(){
+async function syncProfileToSupabase(sessionRepairAttempted=false){
  if(!CURRENT_USER_ID||!profile.name||profile.name==='Pengguna'){
   supabaseLastSyncError='Profil belum lengkap.';
   supabaseStatus('Profil belum lengkap; sinkronisasi Supabase dilewati.');
@@ -514,7 +517,7 @@ async function syncProfileToSupabase(){
   if(sessionError)throw sessionError;
   let authUser=sessionData?.session?.user||null;
   if(!authUser){
-   const result=await supabaseClient.auth.signInAnonymously();
+   const result=await supabaseClient.auth.signInAnonymously({options:{data:{display_name:String(profile.name||'Pengguna').trim(),whatsapp:String(profile.wa||'').trim(),account_code:publicId}}});
    if(result.error){
     const message=result.error.message||String(result.error);
     if(/anonymous|disabled|not enabled|signups not allowed/i.test(message)){
@@ -546,7 +549,7 @@ async function syncProfileToSupabase(){
    if(wrongProfile||wrongCsProfile){
     const {error:localSignOutError}=await supabaseClient.auth.signOut({scope:'local'});
     if(localSignOutError)throw localSignOutError;
-    const fresh=await supabaseClient.auth.signInAnonymously();
+    const fresh=await supabaseClient.auth.signInAnonymously({options:{data:{display_name:String(profile.name||'Pengguna').trim(),whatsapp:String(profile.wa||'').trim(),account_code:publicId}}});
     if(fresh.error)throw fresh.error;
     authUser=fresh.data?.user||fresh.data?.session?.user||null;
     if(!authUser?.id)throw new Error('Supabase tidak memberikan sesi baru untuk memperbaiki akun tambahan.');
@@ -559,7 +562,23 @@ async function syncProfileToSupabase(){
    .select('id,public_id').eq('id',authId).maybeSingle();
   if(ownProfileResult.error)throw ownProfileResult.error;
   if(ownProfileResult.data && String(ownProfileResult.data.public_id).trim().toUpperCase()!==publicId){
-   throw new Error('Sesi Supabase ini sudah terhubung dengan ID akun '+ownProfileResult.data.public_id+'. Demi keamanan, profil '+publicId+' tidak ditimpa.');
+   // Sesi lokal ternyata milik akun lain. Jangan menimpa profil itu.
+   // Jika kode akun lokal ini belum terdaftar di Supabase, pindahkan akun lokal
+   // ke storage key khusus dan buat sesi Auth baru agar satu kode akun tidak
+   // memakai sesi milik kode akun lain.
+   const [claimedPublic,claimedCs]=await Promise.all([
+    supabaseClient.from('profiles').select('id,public_id').eq('public_id',publicId).maybeSingle(),
+    supabaseClient.from('cs_profiles').select('id,account_code').eq('account_code',publicId).maybeSingle()
+   ]);
+   if(claimedPublic.error)throw claimedPublic.error;
+   if(claimedCs.error)throw claimedCs.error;
+   if((claimedPublic.data && String(claimedPublic.data.id)!==authId) ||
+      (claimedCs.data && String(claimedCs.data.id)!==authId)){
+    throw new Error('ID akun '+publicId+' sudah terhubung ke UUID Supabase lain. Jangan membuat ID baru atau menimpa data; pulihkan sesi yang memang terdaftar untuk ID ini.');
+   }
+   if(sessionRepairAttempted)throw new Error('Sesi Supabase masih tidak cocok setelah satu kali perbaikan. ID lokal '+publicId+' tidak ditulis ke sesi milik '+ownProfileResult.data.public_id+'.');
+   await createFreshSupabaseSessionForNewAccount();
+   return await syncProfileToSupabase(true);
   }
   const existingPublic=await supabaseClient.from('profiles')
    .select('id,public_id').eq('public_id',publicId).maybeSingle();
@@ -613,6 +632,9 @@ async function syncProfileToSupabase(){
    throw new Error('Supabase belum mengonfirmasi penyimpanan profil pada tabel cs_profiles.');
   }
 
+  // Direktori pencarian membaca cs_profiles dan profiles yang sudah tersedia.
+  // cs_account_directory tidak diwajibkan karena tabel itu belum ada di database ini.
+
   localStorage.setItem('cs_supabase_profile_uuid',authId);
   await refreshRemoteDirectories();
   supabaseLastSyncError='';
@@ -637,7 +659,20 @@ async function refreshRemoteDirectories(){
   await initSupabase();
   const directory=new Map();
   let successfulReads=0;
-  // cs_profiles dibaca terlebih dahulu karena tabel ini memiliki kebijakan SELECT
+  // Tabel direktori khusus menjadi sumber utama pencarian akun yang mendaftar.
+  const directoryResult=await supabaseClient
+   .from('cs_account_directory')
+   .select('auth_user_id,account_code,display_name,whatsapp,bio')
+   .order('display_name',{ascending:true});
+  if(!directoryResult.error){
+   successfulReads++;
+   (directoryResult.data||[]).forEach(u=>{
+    if(!u?.account_code)return;
+    const id=String(u.account_code).trim();
+    directory.set(id.toUpperCase(),{id,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.auth_user_id});
+   });
+  }
+  // cs_profiles dibaca sebagai sumber kompatibilitas untuk akun yang sudah ada.
   // untuk pengguna terautentikasi pada skema Chat Saya.
   const csResult=await supabaseClient
    .from('cs_profiles')
@@ -828,17 +863,18 @@ async function completeRegistration(){
  }
  profile={name,wa,bio:'',id:CURRENT_USER_ID};
  saveStore('cs_profile',profile);localStorage.setItem('cs_registered','true');
- if(adding){
-  const authKey='cs-chatsaya-auth-'+CURRENT_USER_ID.toLowerCase();
+ // Setiap pendaftaran akun baru, baik akun pertama maupun akun tambahan,
+ // wajib memakai storage key dan sesi Auth khusus berdasarkan ID akun lokal.
+ // Jangan memakai sesi default yang mungkin masih terhubung ke akun lain.
+ {
+  const authKey='cs-chatsaya-auth-'+String(CURRENT_USER_ID).toLowerCase();
   localStorage.setItem('cs_supabase_storage_key',authKey);
   supabaseClient=null;supabaseInitPromise=null;supabaseAuthUser=null;
-  // Buang sesi lama yang mungkin tersimpan di key akun baru akibat percobaan sebelumnya,
-  // lalu buat UUID Auth baru agar profil tidak menempel pada akun lain.
   try{
    await createFreshSupabaseSessionForNewAccount();
   }catch(sessionError){
    supabaseLastSyncError=sessionError?.message||String(sessionError);
-   console.warn('Sesi Supabase akun tambahan gagal dibuat:',sessionError);
+   console.warn('Pembuatan sesi Supabase untuk akun baru gagal:',sessionError);
   }
  }
  updateOwnerMenu();
@@ -899,7 +935,7 @@ document.addEventListener('click',e=>{
 
 let pageHistory=[];
 let currentPageId='home';
-const pageTitles={home:'BERANDA',settings:'PENGATURAN AKUN',accounts:'LIHAT AKUN YANG SUDAH ADA',register:'PENDAFTARAN AKUN',privacy:'PRIVASI',search:'CARI TEMAN',account:'AKUN',editAccount:'EDIT AKUN',create:'BUAT POSTINGAN',comments:'KOMENTAR',history:'RIWAYAT',aboutAccount:'TENTANG AKUN',business:'ATUR USAHA',aboutApp:'TENTANG APLIKASI',aboutUsers:'AKUN YANG SUDAH BERGABUNG',aboutGroups:'GRUP YANG SUDAH BERGABUNG',groups:'GRUP',chatList:'CHAT',salesPlaces:'TEMPAT BELANJA',salesMenu:'MENU JUALAN'};
+const pageTitles={home:'BERANDA',settings:'PENGATURAN AKUN',accounts:'LIHAT AKUN YANG SUDAH ADA',register:'PENDAFTARAN AKUN',privacy:'PRIVASI',search:'CARI TEMAN',account:'AKUN',editAccount:'EDIT AKUN',create:'BUAT POSTINGAN',comments:'KOMENTAR',history:'RIWAYAT',aboutAccount:'TENTANG AKUN',business:'ATUR USAHA',businessManage:'KELOLA USAHA',aboutApp:'TENTANG APLIKASI',aboutUsers:'AKUN YANG SUDAH BERGABUNG',aboutGroups:'GRUP YANG SUDAH BERGABUNG',groups:'GRUP',chatList:'CHAT',salesPlaces:'TEMPAT BELANJA',salesMenu:'MENU JUALAN'};
 function syncFriendSearchFab(){
  const fab=$('friendSearchFab');
  if(!fab)return;
@@ -943,11 +979,11 @@ function openPage(id,title,skipHistory=false){
  if($(id))$(id).classList.add('active');
  $('pageTitle').textContent=title;
  pageTitles[id]=title;syncBackButton();
- const navPage=({accounts:'account',register:'account',settings:'account',privacy:'account',editAccount:'account',business:'account',aboutAccount:'account',create:'home',comments:'home',history:'account',search:'home',aboutApp:'account',aboutUsers:'account',aboutGroups:'account'}[id]||id);
+ const navPage=({accounts:'account',register:'account',settings:'account',privacy:'account',editAccount:'account',business:'account',businessManage:'account',aboutAccount:'account',create:'home',comments:'home',history:'account',search:'home',aboutApp:'account',aboutUsers:'account',aboutGroups:'account'}[id]||id);
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===navPage));
  $('dropdown').classList.remove('show');
  $('menuWrap').classList.toggle('hidden',
- ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu'].includes(id));
+ ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','businessManage','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu'].includes(id));
  if(id==='privacy')renderPrivacy();
  if(id==='accounts')renderAccounts();
  if(id==='account')renderAccount();
@@ -959,6 +995,7 @@ function openPage(id,title,skipHistory=false){
  if(id==='aboutUsers')renderAboutUsers();
  if(id==='aboutGroups')renderAboutGroups();
  if(id==='business'){loadMyShoppingPlaces();hideShoppingEditors();}
+ if(id==='businessManage'){renderBusinessManagePage();}
  if(id==='aboutApp')refreshRemoteDirectories();
  syncFriendSearchFab();
 }
@@ -1258,13 +1295,16 @@ async function runHomeSearch(){
   // Perbarui direktori dari Supabase di latar belakang sambil hasil lokal tetap langsung terlihat.
   // Baca kedua sumber profil secara terpisah agar satu kebijakan RLS yang
   // membatasi tabel lama tidak membuat direktori teman menjadi kosong.
+  const directoryRowsResult=await supabaseClient
+   .from('cs_account_directory').select('auth_user_id,account_code,display_name,whatsapp,bio').limit(2000);
+  if(!directoryRowsResult.error)(directoryRowsResult.data||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.auth_user_id}));
   const csRowsResult=await supabaseClient
    .from('cs_profiles').select('id,account_code,display_name,whatsapp,bio').limit(2000);
   if(!csRowsResult.error)(csRowsResult.data||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.id}));
   const profileRowsResult=await supabaseClient
    .from('profiles').select('id,public_id,display_name,whatsapp').limit(2000);
   if(!profileRowsResult.error)(profileRowsResult.data||[]).forEach(u=>addUser({id:u.public_id,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:'',authId:u.id}));
-  if(csRowsResult.error&&profileRowsResult.error)throw csRowsResult.error;
+  if(directoryRowsResult.error&&csRowsResult.error&&profileRowsResult.error)throw directoryRowsResult.error||csRowsResult.error;
   remoteUsers=[...new Map([...remoteUsers,...[...unique.values()].filter(u=>String(u.id)!==String(CURRENT_USER_ID))].map(u=>[String(u.id).toUpperCase(),u])).values()];
  }catch(e){
   console.warn('Pencarian Beranda tidak dapat memuat direktori Supabase:',e);
@@ -1275,7 +1315,7 @@ async function runHomeSearch(){
 function openFriendSearch(){
  $('friendSearchModal').classList.add('show');
  $('friendIdToAdd').value='';
- $('friendSearchStatus').textContent='Masukkan ID akun lengkap, contoh RSI-952813.';
+ $('friendSearchStatus').textContent='Masukkan nama atau ID akun teman.';
  if($('friendSearchResults'))$('friendSearchResults').innerHTML='';
  setTimeout(()=> $('friendIdToAdd').focus(),50);
 }
@@ -1284,93 +1324,60 @@ function closeFriendSearch(){
 }
 let friendSuggestionRequest=0;
 async function searchFriendSuggestions(value){
- const q=String(value||'').trim().toUpperCase();
+ const q=String(value||'').trim();
  const status=$('friendSearchStatus');
  const box=$('friendSearchResults');
  const requestId=++friendSuggestionRequest;
- if(!q){status.textContent='Masukkan ID akun lengkap, contoh RSI-952813.';box.innerHTML='';return;}
- // Tampilkan profil hanya bila seluruh ID sudah diketik. Tidak ada pencarian sebagian atau berdasarkan nama.
- const completeId=/^(?:RSI-\d{6}|CS-\d{5}|D-\d{5})$/.test(q);
- if(!completeId){
-  status.textContent='Ketik seluruh ID akun sampai lengkap. Profil tidak akan muncul saat ID masih sebagian.';
-  box.innerHTML='';
-  return;
- }
- status.textContent='Memeriksa ID akun secara tepat...';
- const localUsers=[...remoteUsers,...friends,...userDirectory,{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''}];
+ if(!q){status.textContent='Masukkan nama atau ID akun teman.';box.innerHTML='';return;}
+ if(q.length<2){status.textContent='Ketik minimal 2 karakter nama atau ID akun.';box.innerHTML='';return;}
+ status.textContent='Mencari akun di direktori Supabase...';
+ const norm=v=>String(v||'').trim().toLocaleLowerCase('id-ID');
  const unique=new Map();
- localUsers.forEach(u=>{if(u&&u.id&&String(u.id).trim().toUpperCase()===q){const id=String(u.id).trim().toUpperCase();unique.set(id,{...(unique.get(id)||{}),...u,id});}});
+ const add=(person)=>{
+  if(!person||!person.id)return;
+  const id=String(person.id).trim().toUpperCase();
+  if(!id)return;
+  const prior=unique.get(id)||{};
+  unique.set(id,{...prior,...person,id,name:person.name||prior.name||'Pengguna'});
+ };
+ [...remoteUsers,...friends,...userDirectory,{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''}].forEach(add);
  try{
   await initSupabase();
-  // Cari ID secara tepat di kedua tabel profil agar kompatibel dengan skema lama
-  // dan cs_profiles. Kegagalan satu tabel tidak membatalkan hasil tabel lainnya.
-  let readCount=0;
-  const csResult=await supabaseClient.from('cs_profiles')
-   .select('id,account_code,display_name,whatsapp,bio')
-   .eq('account_code',q).limit(1);
-  if(!csResult.error){
-   readCount++;
-   (csResult.data||[]).forEach(u=>{
-    if(!u?.account_code||String(u.account_code).trim().toUpperCase()!==q)return;
-    const person={id:String(u.account_code).trim().toUpperCase(),name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.id};
-    unique.set(person.id,{...(unique.get(person.id)||{}),...person});
-   });
-  }
-  const profileResult=await supabaseClient.from('profiles')
-   .select('id,public_id,display_name,whatsapp')
-   .eq('public_id',q).limit(1);
-  if(!profileResult.error){
-   readCount++;
-   (profileResult.data||[]).forEach(u=>{
-    if(!u?.public_id||String(u.public_id).trim().toUpperCase()!==q)return;
-    const prior=unique.get(q)||{};
-    const person={...prior,id:String(u.public_id).trim().toUpperCase(),name:u.display_name||prior.name||'Pengguna',wa:u.whatsapp||prior.wa||'',bio:prior.bio||'',authId:u.id};
-    unique.set(person.id,person);
-   });
-  }
-  if(!readCount)throw csResult.error||profileResult.error||new Error('Tidak dapat membaca tabel profil Supabase.');
+  let successfulReads=0;
+  const [directoryResult,csResult,profileResult]=await Promise.all([
+   supabaseClient.from('cs_account_directory').select('auth_user_id,account_code,display_name,whatsapp,bio').limit(2000),
+   supabaseClient.from('cs_profiles').select('id,account_code,display_name,whatsapp,bio').limit(2000),
+   supabaseClient.from('profiles').select('id,public_id,display_name,whatsapp').limit(2000)
+  ]);
+  if(!directoryResult.error){successfulReads++;(directoryResult.data||[]).forEach(u=>add({id:u.account_code,name:u.display_name,wa:u.whatsapp||'',bio:u.bio||'',authId:u.auth_user_id}));}
+  if(!csResult.error){successfulReads++;(csResult.data||[]).forEach(u=>add({id:u.account_code,name:u.display_name,wa:u.whatsapp||'',bio:u.bio||'',authId:u.id}));}
+  if(!profileResult.error){successfulReads++;(profileResult.data||[]).forEach(u=>add({id:u.public_id,name:u.display_name,wa:u.whatsapp||'',bio:'',authId:u.id}));}
+  if(!successfulReads)throw directoryResult.error||csResult.error||profileResult.error||new Error('Tidak dapat membaca tabel direktori akun.');
   if(requestId!==friendSuggestionRequest)return;
-  const person=unique.get(q);
-  if(!person){
-   status.textContent='ID akun lengkap tidak ditemukan. Periksa kembali huruf dan angka ID tersebut.';
-   box.innerHTML='';
-   return;
-  }
-  if(String(person.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase()){
-   status.textContent='ID tersebut adalah akun kamu sendiri.';
-   box.innerHTML='';
-   return;
-  }
-  remoteUsers=[...remoteUsers.filter(u=>String(u.id||'').toUpperCase()!==q),person];
-  const already=friends.some(f=>String(f.id||'').toUpperCase()===q);
-  status.textContent='ID cocok. Profil ditemukan.';
-  box.innerHTML=`<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`}</div>`;
+  const matches=[...unique.values()].filter(person=>norm(person.id).includes(norm(q))||norm(person.name).includes(norm(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'id-ID'));
+  remoteUsers=[...new Map([...remoteUsers,...matches].map(u=>[String(u.id).toUpperCase(),u])).values()];
+  if(!matches.length){status.textContent='Tidak ada akun yang cocok. Pastikan teman sudah mendaftar dan berhasil tersinkron ke Supabase.';box.innerHTML='';return;}
+  status.textContent=`Ditemukan ${matches.length} akun yang cocok.`;
+  box.innerHTML=matches.map(person=>{
+   const self=String(person.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase();
+   const already=friends.some(f=>String(f.id||'').toUpperCase()===String(person.id).toUpperCase());
+   const action=self?'<span class="muted">Akun Anda</span>':already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`;
+   return `<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${action}</div>`;
+  }).join('');
  }catch(e){
   if(requestId!==friendSuggestionRequest)return;
   console.warn('Pencarian teman Supabase gagal:',e);
-  const person=unique.get(q);
-  if(person){
-   const already=friends.some(f=>String(f.id||'').toUpperCase()===q);
-   status.textContent='Ditemukan dari data yang tersimpan di perangkat. Supabase tidak dapat diperiksa saat ini.';
-   box.innerHTML=`<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`}</div>`;
-  }else{
-   status.textContent='Pencarian gagal terhubung ke Supabase. Periksa koneksi internet lalu coba lagi.';
-   box.innerHTML='';
-  }
+  const matches=[...unique.values()].filter(person=>norm(person.id).includes(norm(q))||norm(person.name).includes(norm(q)));
+  if(matches.length){
+   status.textContent='Hasil dari data perangkat. Direktori Supabase belum bisa dibaca.';
+   box.innerHTML=matches.map(person=>{
+    const already=friends.some(f=>String(f.id||'').toUpperCase()===String(person.id).toUpperCase());
+    const self=String(person.id).toUpperCase()===String(CURRENT_USER_ID).toUpperCase();
+    const action=self?'<span class="muted">Akun Anda</span>':already?'<span class="muted">Sudah ditambahkan</span>':`<button class="primary" onclick="addSuggestedFriend('${escapeHTML(person.id)}')">Tambah</button>`;
+    return `<div class="friend"><div class="avatar">${escapeHTML((person.name||'?').charAt(0).toUpperCase())}</div><div style="min-width:0;flex:1"><b>${escapeHTML(person.name||'Pengguna')}</b><div class="muted">ID akun: ${escapeHTML(person.id)}</div></div>${action}</div>`;
+   }).join('');
+  }else{status.textContent='Pencarian gagal membaca Supabase. Jalankan SQL direktori akun, lalu coba lagi.';box.innerHTML='';}
  }
-}
-function addSuggestedFriend(id){
- const person=allKnownUsers().find(u=>String(u.id)===String(id))||remoteUsers.find(u=>String(u.id)===String(id));
- if(!person){alert('Data akun belum tersedia. Coba cari kembali.');return;}
- if(String(person.id)===String(CURRENT_USER_ID)){alert('Itu adalah akun kamu sendiri.');return;}
- if(friends.some(f=>String(f.id)===String(person.id))){alert('Akun ini sudah ada di daftar Chat.');return;}
- friends.push({...person});
- saveStore('cs_friends',friends);
- renderChatList();
- closeFriendSearch();
- openPage('chatList','CHAT');
- renderChatList();
- alert((person.name||'Akun')+' berhasil ditambahkan ke daftar Chat.');
 }
 async function findFriendById(){
  // Dipertahankan sebagai alias agar pemanggilan lama tidak merusak aplikasi.
@@ -1699,21 +1706,40 @@ function showShoppingPlaceForm(){
  $('shoppingPlaceName').focus();
 }
 function manageShoppingMenus(id){
- const place=myShoppingPlaces.find(p=>p.id===id);if(!place)return;
+ const place=myShoppingPlaces.find(p=>String(p.id)===String(id));if(!place){shoppingStatus('shoppingPlaceStatus','Usaha tidak ditemukan. Muat ulang daftar usaha.');return;}
  hideShoppingEditors();
- $('menuPlaceSelect').value=id;
+ $('menuPlaceSelect').value=String(id);
  $('shoppingMenuPlaceName').textContent=place.name||'Tempat Usaha';
  clearShoppingMenuForm();
- $('shoppingMenuEditor').classList.remove('hidden');
- $('shoppingMenuEditor').scrollIntoView({behavior:'smooth',block:'start'});
+ openPage('businessManage','KELOLA USAHA');
+ renderBusinessManagePage();
 }
 function renderMyShoppingPlaces(){
  const host=$('myShoppingPlaces');if(!host)return;
  host.innerHTML=myShoppingPlaces.map(place=>`<div class="card">
-  <div class="row spread"><div style="min-width:0;flex:1"><b>${escapeHTML(place.name)}</b><div class="muted">${(place.menus||[]).length} menu · tersimpan di Supabase</div></div></div>
-  <div class="row" style="gap:7px;margin-top:12px;flex-wrap:wrap"><button class="primary" onclick="manageShoppingMenus('${escapeHTML(place.id)}')">Kelola Menu</button><button class="soft" onclick="editShoppingPlace('${escapeHTML(place.id)}')">Edit Usaha</button><button class="soft" onclick="deleteShoppingPlace('${escapeHTML(place.id)}')">Hapus</button></div>
-  ${(place.menus||[]).length?'<div style="margin-top:10px">'+place.menus.map(m=>`<div class="shopping-menu-row"><div class="row spread"><div style="min-width:0;flex:1"><b>${escapeHTML(m.name||'Menu')}</b><div class="muted">${m.type==='none'?'Tanpa varian':(m.variants||[]).map(v=>m.type==='same'?escapeHTML(v.name):escapeHTML(v.name)+' — '+formatRupiah(v.price)).join(' · ')}</div>${m.type==='none'||m.type==='same'?'<div class="muted">'+formatRupiah(m.price??m.variants?.[0]?.price)+'</div>':''}</div><div><button class="soft" onclick="manageShoppingMenus(''+escapeHTML(place.id)+'');editShoppingMenu(''+escapeHTML(place.id)+'',''+escapeHTML(m.id)+'')">Edit Menu</button> <button class="soft" onclick="deleteShoppingMenu(''+escapeHTML(place.id)+'',''+escapeHTML(m.id)+'')">Hapus Menu</button></div></div></div>`).join('')+'</div>':''}
+  <div class="row spread" style="gap:10px;flex-wrap:wrap"><b style="min-width:0;flex:1">${escapeHTML(place.name||'Usaha')}</b></div>
+  <div class="row" style="gap:7px;margin-top:12px;flex-wrap:wrap"><button class="soft" onclick="deleteShoppingPlace('${escapeHTML(place.id)}')">Hapus Usaha</button><button class="primary" onclick="manageShoppingMenus('${escapeHTML(place.id)}')">Kelola Usaha</button></div>
  </div>`).join('')||'<div class="card muted">Belum ada tempat usaha. Tekan “Tambah Usaha” untuk menambahkan tempat pertama, misalnya Royal.</div>';
+}
+function renderBusinessManagePage(){
+ const host=$('businessManageContent');if(!host)return;
+ const place=myShoppingPlaces.find(p=>String(p.id)===String($('menuPlaceSelect')?.value||activeManagedPlaceId));
+ if(!place){host.innerHTML='<div class="card muted">Usaha tidak ditemukan. Kembali ke Atur Usaha dan pilih usaha yang ingin dikelola.</div>';return;}
+ activeManagedPlaceId=String(place.id);
+ $('shoppingMenuPlaceName').textContent=place.name||'Tempat Usaha';
+ const menus=Array.isArray(place.menus)?place.menus:[];
+ host.innerHTML=`<div class="card"><div class="row" style="gap:10px"><button class="soft" onclick="goBack()">← Kembali</button><div style="min-width:0;flex:1"><div class="muted">Mengelola usaha</div><h3 style="margin:4px 0 0;overflow-wrap:anywhere">${escapeHTML(place.name||'Usaha')}</h3></div></div></div>
+ <div class="row spread" style="margin:0 0 12px;gap:8px"><b>Menu dan Varian</b><button class="primary" onclick="showShoppingMenuForm('${escapeHTML(place.id)}')">＋ Tambah Menu</button></div>
+ ${menus.map(menu=>`<div class="card"><div class="row spread" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="soft" onclick="editShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Edit Menu</button><button class="soft" onclick="deleteShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Hapus Menu</button></div></div>
+ ${menu.type==='none'?`<div style="margin-top:10px">Harga: <b>${formatRupiah(menu.price)}</b></div>`:(menu.variants||[]).map((v,i)=>`<div class="shopping-menu-row" style="margin-top:9px"><div class="row spread" style="gap:8px"><div style="min-width:0;flex:1"><div>${escapeHTML(v.name||'Varian')}</div><b>${formatRupiah(menu.type==='same'?(menu.price??v.price):v.price)}</b></div><button class="soft" onclick="deleteShoppingVariant('${escapeHTML(place.id)}','${escapeHTML(menu.id)}',${i})">Hapus Varian</button></div></div>`).join('')||'<div class="muted" style="margin-top:10px">Belum ada varian.</div>'}
+ </div>`).join('')||'<div class="card muted">Usaha ini belum memiliki menu. Tekan “Tambah Menu” untuk mulai menambahkan.</div>'}`;
+}
+let activeManagedPlaceId='';
+function showShoppingMenuForm(placeId){
+ const place=myShoppingPlaces.find(p=>String(p.id)===String(placeId));if(!place)return;
+ activeManagedPlaceId=String(place.id);$('menuPlaceSelect').value=String(place.id);$('shoppingMenuPlaceName').textContent=place.name||'Usaha';
+ clearShoppingMenuForm();$('shoppingMenuEditorTitle').textContent='＋ Tambah Menu';$('shoppingMenuEditor').classList.remove('hidden');shoppingStatus('shoppingMenuStatus','');
+ $('shoppingMenuEditor').scrollIntoView({behavior:'smooth',block:'start'});$('shoppingMenuName').focus();
 }
 function fillShoppingPlaceSelect(){
  const select=$('menuPlaceSelect');if(!select)return;
@@ -1738,15 +1764,17 @@ async function saveShoppingPlace(){
    if(!receiver||!receiver.authId)throw new Error('Akun penerima '+receiverCode+' belum ditemukan di direktori Supabase. Pastikan akun tersebut sudah terdaftar dan profilnya tersinkron.');
    if(receiverCode===String(CURRENT_USER_ID).trim().toUpperCase())throw new Error('Akun penerima tambahan tidak boleh sama dengan akun pemilik usaha.');
   }
+  const wasEditing=Boolean(editingShoppingPlaceId);
+  const savedPlaceId=wasEditing?editingShoppingPlaceId:createShoppingId();
   const payload={name,menus:[],owner_id:authId,receiver_account_code:receiverCode||null};
-  if(editingShoppingPlaceId){
-   const old=myShoppingPlaces.find(p=>p.id===editingShoppingPlaceId);
+  if(wasEditing){
+   const old=myShoppingPlaces.find(p=>p.id===savedPlaceId);
    if(!old)throw new Error('Tempat belanja yang diedit tidak ditemukan.');
    payload.menus=old.menus||[];
-   const {error}=await supabaseClient.from('cs_shopping_places').update({name,menus:payload.menus,receiver_account_code:payload.receiver_account_code}).eq('id',editingShoppingPlaceId).eq('owner_id',authId);
+   const {error}=await supabaseClient.from('cs_shopping_places').update({name,menus:payload.menus,receiver_account_code:payload.receiver_account_code}).eq('id',savedPlaceId).eq('owner_id',authId);
    if(error)throw error;
   }else{
-   payload.id=createShoppingId();
+   payload.id=savedPlaceId;
    const {error}=await supabaseClient.from('cs_shopping_places').insert(payload);
    if(error)throw error;
   }
@@ -1755,7 +1783,12 @@ async function saveShoppingPlace(){
   $('shoppingPlaceReceiver').value='';
   $('shoppingPlaceEditor').classList.add('hidden');
   await loadMyShoppingPlaces();
-  shoppingStatus('shoppingPlaceStatus','Tempat belanja berhasil disimpan ke Supabase.');
+  const savedPlace=myShoppingPlaces.find(p=>String(p.id)===String(savedPlaceId));
+  if(savedPlace){
+   shoppingStatus('shoppingPlaceStatus','Tempat usaha berhasil disimpan. Tekan “Kelola Usaha” untuk menambahkan menu.');
+  }else{
+   shoppingStatus('shoppingPlaceStatus','Tempat usaha berhasil disimpan, tetapi daftar belum termuat ulang. Tekan Kelola Menu pada tempat usaha yang muncul setelah data dimuat.');
+  }
  }catch(e){shoppingStatus('shoppingPlaceStatus','Gagal menyimpan: '+(e?.message||String(e)));}
 }
 function editShoppingPlace(id){
@@ -1767,7 +1800,7 @@ function cancelShoppingPlaceEdit(){
  editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceReceiver').value='';$('shoppingPlaceEditor').classList.add('hidden');
 }
 async function deleteShoppingPlace(id){
- if(!confirm('Hapus tempat belanja ini beserta seluruh menunya?'))return;
+ if(!confirm('Hapus usaha ini beserta seluruh menu dan semua variannya? Tindakan ini tidak dapat dibatalkan.'))return;
  try{
   await getVerifiedChatSession();
   const {error}=await supabaseClient.from('cs_shopping_places').delete().eq('id',id).eq('owner_id',activeAuthId());
@@ -1800,7 +1833,7 @@ function addShoppingVariantRow(name='',price=''){
  host.appendChild(row);
 }
 function clearShoppingMenuForm(){
- editingShoppingMenuId='';$('shoppingMenuName').value='';$('shoppingMenuType').value='different';
+ editingShoppingMenuId='';$('shoppingMenuEditorTitle').textContent='＋ Tambah Menu';$('shoppingMenuName').value='';$('shoppingMenuType').value='different';
  $('cancelMenuEdit').classList.add('hidden');renderMenuEditor();
 }
 function cancelShoppingMenuEdit(){clearShoppingMenuForm();shoppingStatus('shoppingMenuStatus','');$('shoppingMenuEditor').classList.add('hidden');}
@@ -1816,7 +1849,7 @@ function editShoppingMenu(placeId,menuId){
   (menu.variants||[]).forEach(v=>addShoppingVariantRow(v.name,v.price));
   if(!(menu.variants||[]).length)addShoppingVariantRow();
  }
- editingShoppingMenuId=menuId;$('cancelMenuEdit').classList.remove('hidden');
+ editingShoppingMenuId=menuId;$('shoppingMenuEditorTitle').textContent='Edit Menu';$('cancelMenuEdit').classList.remove('hidden');
  $('shoppingMenuName').scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function saveShoppingMenu(){
@@ -1866,9 +1899,9 @@ async function saveShoppingMenu(){
   const {error}=await supabaseClient.from('cs_shopping_places').update({menus}).eq('id',placeId).eq('owner_id',activeAuthId());
   if(error)throw error;
   await loadMyShoppingPlaces();clearShoppingMenuForm();
-  $('menuPlaceSelect').value=placeId;
-  const savedPlace=myShoppingPlaces.find(p=>p.id===placeId);if(savedPlace)$('shoppingMenuPlaceName').textContent=savedPlace.name;
-  shoppingStatus('shoppingMenuStatus','Menu berhasil disimpan ke Supabase.');
+  $('menuPlaceSelect').value=placeId;activeManagedPlaceId=String(placeId);
+  const savedPlace=myShoppingPlaces.find(p=>String(p.id)===String(placeId));if(savedPlace)$('shoppingMenuPlaceName').textContent=savedPlace.name;
+  $('shoppingMenuEditor').classList.add('hidden');renderBusinessManagePage();shoppingStatus('shoppingPlaceStatus','Menu berhasil disimpan ke Supabase.');
  }catch(e){shoppingStatus('shoppingMenuStatus','Gagal menyimpan menu: '+(e?.message||String(e)));}
 }
 async function deleteShoppingMenu(placeId,menuId){
@@ -1879,8 +1912,32 @@ async function deleteShoppingMenu(placeId,menuId){
   const menus=(place.menus||[]).filter(m=>m.id!==menuId);
   const {error}=await supabaseClient.from('cs_shopping_places').update({menus}).eq('id',placeId).eq('owner_id',activeAuthId());
   if(error)throw error;
-  await loadMyShoppingPlaces();
+  await loadMyShoppingPlaces();activeManagedPlaceId=String(placeId);$('menuPlaceSelect').value=String(placeId);renderBusinessManagePage();
  }catch(e){shoppingStatus('shoppingPlaceStatus','Gagal menghapus menu: '+(e?.message||String(e)));}
+}
+async function deleteShoppingVariant(placeId,menuId,variantIndex){
+ const place=myShoppingPlaces.find(p=>String(p.id)===String(placeId));
+ const menu=place?.menus?.find(m=>String(m.id)===String(menuId));
+ if(!place||!menu||!Array.isArray(menu.variants)||!menu.variants[variantIndex]){alert('Varian tidak ditemukan. Muat ulang halaman Kelola Usaha.');return;}
+ const variant=menu.variants[variantIndex];
+ if(!confirm('Hapus varian “'+String(variant.name||'Varian')+'” dari menu “'+String(menu.name||'Menu')+'”? Menu dan varian lainnya tidak akan dihapus.'))return;
+ try{
+  await getVerifiedChatSession();
+  const fresh=await fetchShoppingPlaces(CURRENT_USER_ID);
+  const freshPlace=fresh.find(p=>String(p.id)===String(placeId));
+  if(!freshPlace)throw new Error('Usaha tidak ditemukan atau bukan milik akun ini.');
+  const menus=(freshPlace.menus||[]).map(m=>{
+   if(String(m.id)!==String(menuId))return m;
+   const variants=Array.isArray(m.variants)?m.variants.slice():[];
+   if(!variants[variantIndex]||String(variants[variantIndex].name||'')!==String(variant.name||'')||Number(variants[variantIndex].price)!==Number(variant.price))throw new Error('Varian sudah berubah. Muat ulang dan coba lagi.');
+   variants.splice(variantIndex,1);
+   return {...m,variants};
+  });
+  const {error}=await supabaseClient.from('cs_shopping_places').update({menus}).eq('id',placeId).eq('owner_id',activeAuthId());
+  if(error)throw error;
+  await loadMyShoppingPlaces();
+  activeManagedPlaceId=String(placeId);$('menuPlaceSelect').value=String(placeId);renderBusinessManagePage();
+ }catch(e){alert('Gagal menghapus varian: '+(e?.message||String(e)));}
 }
 function getCurrentChatFriend(){
  const chatId=String(currentChat||'');
