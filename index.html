@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -41,6 +42,10 @@ main{padding:14px;padding-bottom:95px;max-width:600px;margin:auto}
 .bottom button.active{color:#286bc1;font-weight:bold}
 .back{background:none;color:#3268b5;font-size:20px}
 .chat-layout{height:calc(100dvh - 125px);display:flex;flex-direction:column;background:#edf5ff}
+body.invite-only #normalHeader,body.invite-only #bottomNav{display:none!important}
+body.invite-only #normalMain{padding:0!important;padding-bottom:0!important;max-width:none!important}
+body.invite-only #chatScreen{position:fixed;inset:0;z-index:9999;background:#edf5ff}
+body.invite-only .chat-layout{height:100vh!important;height:100dvh!important}
 .chat-profile{margin:12px 12px 4px;padding:15px;background:#fff;border:1px solid #dce6f2;border-radius:13px;display:flex;align-items:center;gap:12px}
 .chat-profile-info{flex:1;min-width:0}
 .chat-profile-name{font-size:17px;font-weight:bold;margin-bottom:7px;overflow-wrap:anywhere}
@@ -819,8 +824,10 @@ function isInviteOnlyAccount(){return !!CURRENT_USER_ID && localStorage.getItem(
 function restrictedInviterCode(){return String((CURRENT_USER_ID&&localStorage.getItem(inviteTargetKey(CURRENT_USER_ID)))||inviteAccountCode||'').trim().toUpperCase();}
 function applyInviteOnlyInterface(){
  const restricted=isInviteOnlyAccount();
+ document.body.classList.toggle('invite-only',restricted);
  const nav=$('bottomNav');
- if(nav){nav.querySelectorAll('button[data-page]').forEach(btn=>{const allowed=btn.dataset.page==='chatList';btn.style.display=restricted?(allowed?'flex':'none'):'';btn.setAttribute('aria-hidden',restricted&&!allowed?'true':'false');});}
+ if(nav){nav.querySelectorAll('button[data-page]').forEach(btn=>{btn.style.display=restricted?'none':'';btn.setAttribute('aria-hidden',restricted?'true':'false');});if(restricted){nav.classList.add('hidden');nav.style.display='none';}}
+ const header=$('normalHeader');if(header&&restricted)header.classList.add('hidden');
  const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
  const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
 }
@@ -1050,7 +1057,7 @@ function goBack(){
  syncFriendSearchFab();
 }
 function openPage(id,title,skipHistory=false){
- if(isInviteOnlyAccount() && id!=='chatList'){alert('Akun undangan hanya dapat mengakses fitur Chat dengan orang yang membagikan link.');return;}
+ if(isInviteOnlyAccount() && !['chatList','salesPlaces','salesMenu'].includes(id)){alert('Akun undangan hanya dapat mengakses chat dengan pengundang dan melihat jualannya.');return;}
  if(id==='aboutApp'&&(!isOwnerAccount||isSharedAppLink)){alert('Fitur Tentang Aplikasi hanya tersedia untuk pemilik aplikasi.');return;}
  if(!skipHistory && id!==currentPageId && $(currentPageId)){pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});}
  currentPageId=id;
@@ -1081,6 +1088,7 @@ function openPage(id,title,skipHistory=false){
  if(id==='business'){loadMyShoppingPlaces();hideShoppingEditors();}
  if(id==='businessManage'){renderBusinessManagePage();}
  if(id==='aboutApp')refreshRemoteDirectories();
+ if(isInviteOnlyAccount())applyInviteOnlyInterface();
  syncFriendSearchFab();
 }
 
@@ -1744,6 +1752,7 @@ function openChat(name,friendId=null){
  $('bottomNav').classList.remove('hidden');
  $('bottomNav').style.display='flex';
  $('chatScreen').classList.remove('hidden');
+ if(isInviteOnlyAccount())applyInviteOnlyInterface();
  // Tombol Cari Teman disembunyikan saat percakapan dibuka.
  syncFriendSearchFab();
  $('messageInput').value='';
@@ -2638,6 +2647,7 @@ async function openInviterChat(code){
  if(!inviter.authId){alert('Profil pemilik link ditemukan, tetapi belum memiliki UUID Supabase yang dapat digunakan untuk membuat chat.');return;}
  if(!friends.some(f=>String(f.id).toUpperCase()===targetCode)){friends.push({...inviter});saveStore('cs_friends',friends);renderChatList();}
  openChatById(inviter.id);
+ if(isInviteOnlyAccount())applyInviteOnlyInterface();
 }
 async function copyChatInviteLink(){
  if(!CURRENT_USER_ID){alert('ID akun belum tersedia.');return;}
