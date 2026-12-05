@@ -125,6 +125,17 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .chat-image-viewer-hint{flex-shrink:0;text-align:center;padding:7px 10px 10px;color:#cbd5e1;font-size:11px;background:#172331}
 @media(max-width:380px){.chat-image-viewer{padding:12px}.chat-image-viewer-panel{height:calc(100dvh - 24px);border-radius:13px}}
 
+
+
+/* Khusus pengguna yang membuka link undangan: hilangkan header CHAT/Kembali
+   dan navigasi bawah, tanpa mengubah tampilan akun biasa. */
+body.invite-only #chatScreen > header,
+body.invite-only #bottomNav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -820,19 +831,25 @@ const isSharedAppLink=currentUrlParams.get('shared')==='1';
 const inviteAccountCode=String(currentUrlParams.get('invite')||'').trim().toUpperCase();
 function inviteOnlyKey(accountId){return 'cs_invite_only_'+String(accountId||'').trim().toUpperCase();}
 function inviteTargetKey(accountId){return 'cs_invite_target_'+String(accountId||'').trim().toUpperCase();}
-function isInviteOnlyAccount(){return !!CURRENT_USER_ID && localStorage.getItem(inviteOnlyKey(CURRENT_USER_ID))==='true';}
+function isInviteOnlyAccount(){
+ // Jika halaman dibuka melalui link undangan, batasi tampilan selama link undangan itu aktif,
+ // termasuk bila browser sudah memiliki akun yang terdaftar. Akun pengundang sendiri tidak dibatasi.
+ const current=String(CURRENT_USER_ID||'').trim().toUpperCase();
+ const inviter=String(inviteAccountCode||'').trim().toUpperCase();
+ return !!current && (localStorage.getItem(inviteOnlyKey(CURRENT_USER_ID))==='true' || (!!inviter && current!==inviter));
+}
 function restrictedInviterCode(){return String((CURRENT_USER_ID&&localStorage.getItem(inviteTargetKey(CURRENT_USER_ID)))||inviteAccountCode||'').trim().toUpperCase();}
 function applyInviteOnlyInterface(){
  const restricted=isInviteOnlyAccount();
  document.body.classList.toggle('invite-only',restricted);
  const nav=$('bottomNav');
- if(nav){nav.querySelectorAll('button[data-page]').forEach(btn=>{btn.style.display=restricted?'none':'';btn.setAttribute('aria-hidden',restricted?'true':'false');});if(restricted){nav.classList.add('hidden');nav.style.display='none';}}
+ if(nav){nav.querySelectorAll('button[data-page]').forEach(btn=>{btn.style.display=restricted?'none':'';btn.setAttribute('aria-hidden',restricted?'true':'false');});if(restricted){nav.classList.add('hidden');nav.style.setProperty('display','none','important');nav.style.setProperty('visibility','hidden','important');nav.style.setProperty('pointer-events','none','important');}else{nav.style.removeProperty('display');nav.style.removeProperty('visibility');nav.style.removeProperty('pointer-events');}}
  const header=$('normalHeader');if(header&&restricted)header.classList.add('hidden');
  const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
  const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
  // Akun undangan hanya menampilkan layar chat, atau layar katalog usaha yang dibuka dari chat.
  const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
- const chatBack=document.querySelector('#chatScreen header .back');if(chatBack&&restricted){chatBack.style.display='none';chatBack.disabled=true;}
+ const chatHeader=document.querySelector('#chatScreen > header');if(chatHeader&&restricted){chatHeader.style.setProperty('display','none','important');chatHeader.style.setProperty('visibility','hidden','important');chatHeader.style.setProperty('pointer-events','none','important');}else if(chatHeader){chatHeader.style.removeProperty('display');chatHeader.style.removeProperty('visibility');chatHeader.style.removeProperty('pointer-events');} const chatBack=document.querySelector('#chatScreen header .back');if(chatBack&&restricted){chatBack.style.display='none';chatBack.disabled=true;}
  if(restricted){
   document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu'].includes(page.id))page.classList.remove('active');});
   if(!['salesPlaces','salesMenu'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
@@ -2742,4 +2759,4 @@ renderChatList();
 })();
 </script>
 </body>
-                                                                                                      </html>
+ </html>
