@@ -89,6 +89,25 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .friend-search-box input{margin:12px 0}
 .friend-search-actions{display:flex;gap:8px;justify-content:flex-end}
 .shopping-menu-row{border-top:1px solid #edf1f6;padding:12px 0}
+.shopping-product-image{display:block;width:100%;max-height:210px;object-fit:cover;border-radius:10px;background:#f4f7fb;margin:0 0 10px}
+.sales-menu-line{display:flex;align-items:center;gap:10px;min-width:0}
+.sales-menu-thumb{width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:9px;background:#f4f7fb;cursor:zoom-in}
+.menu-image-lightbox{position:fixed;inset:0;z-index:30000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,15,28,.92);cursor:zoom-out}
+.menu-image-lightbox.show{display:flex}
+.menu-image-lightbox img{display:block;max-width:96vw;max-height:92vh;width:auto;height:auto;object-fit:contain;border-radius:8px;box-shadow:0 8px 35px #0005;cursor:default}
+.menu-image-lightbox-close{position:absolute;top:12px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.sales-menu-details{min-width:0;flex:1}
+.sales-menu-name{font-weight:600;overflow-wrap:anywhere}
+.sales-variant-line{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #edf1f6}
+.sales-variant-info{min-width:0;flex:1;overflow-wrap:anywhere}
+.sales-variant-price{font-size:12px;color:#66778b;margin-top:3px}
+.sales-menu-row-main{display:flex;align-items:center;gap:8px;min-width:0}
+.sales-menu-row-main .qty-control{flex-shrink:0}
+@media(max-width:360px){.sales-menu-thumb{width:52px;height:52px;flex-basis:52px}.qty-control{gap:5px}.qty-control button{width:29px;height:30px}}
+.sales-place-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sales-place-buttons button{min-height:42px}
+.sales-cart-thumb{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#f4f7fb;flex-shrink:0}
+.sales-region-active{padding:10px 12px;border-radius:10px;background:#e8f1ff;color:#285ca8;font-size:13px;margin:8px 0 12px}
 .shopping-variant-input{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;margin:7px 0}.shopping-variant-input.same-price{grid-template-columns:minmax(0,1fr)}
 .shopping-variant-input input{min-width:0;width:100%;padding:10px;border:1px solid #dce6f2;border-radius:8px}
 .qty-control{display:flex;align-items:center;gap:10px}
@@ -323,6 +342,9 @@ body.invite-only #bottomNav {
     <h3 style="margin-top:0" id="shoppingPlaceEditorTitle">Tambah Usaha</h3>
     <label>Nama tempat usaha</label>
     <input id="shoppingPlaceName" type="text" placeholder="Contoh: Royal" style="margin:7px 0 10px">
+    <label>Wilayah tempat usaha</label>
+    <input id="shoppingPlaceRegion" type="text" placeholder="Isi wilayah sesuai lokasi usaha" style="margin:7px 0 10px">
+    <p class="muted">Wilayah ini menjadi sumber pilihan “Pilih Wilayah” bagi pelanggan. Isi berdasarkan wilayah usaha yang sebenarnya.</p>
     <label>Akun penerima pesanan tambahan (opsional)</label>
     <input id="shoppingPlaceReceiver" type="text" placeholder="Contoh: D-48217" autocomplete="off" style="margin:7px 0 6px">
     <p class="muted">Jika diisi, pesanan pelanggan akan dikirim ke akun pemilik usaha dan akun penerima tambahan ini. Kosongkan jika pesanan hanya masuk ke pemilik usaha.</p>
@@ -338,6 +360,9 @@ body.invite-only #bottomNav {
     <select id="menuPlaceSelect" class="hidden" onchange="renderMenuEditor()"><option value="">Pilih tempat belanja</option></select>
     <label>Nama menu</label>
     <input id="shoppingMenuName" type="text" placeholder="Contoh: Bakso Bakar" style="margin:7px 0 12px">
+    <label>Gambar menu (opsional)</label>
+    <input id="shoppingMenuImage" type="file" accept="image/*" style="display:block;width:100%;margin:7px 0 12px;padding:10px;border:1px solid #dce6f2;border-radius:9px;background:#fff">
+    <div id="shoppingMenuImagePreview" class="muted" style="margin-bottom:10px"></div>
     <label>Jenis menu</label>
     <select id="shoppingMenuType" style="width:100%;padding:11px;border:1px solid #dce6f2;border-radius:9px;background:#fff;margin:7px 0 12px" onchange="renderMenuEditor()">
       <option value="different">Varian dengan harga berbeda</option>
@@ -352,6 +377,7 @@ body.invite-only #bottomNav {
 </section>
 <section class="page" id="salesPlaces"><div id="salesPlacesContent"></div></section>
 <section class="page" id="salesMenu"><div id="salesMenuContent"></div></section>
+<section class="page" id="salesCart"><div id="salesCartContent"></div></section>
 <section class="page" id="aboutApp">
   <button class="setting" onclick="openPage('aboutGroups','GRUP YANG SUDAH BERGABUNG');renderAboutGroups()">
     <span class="setting-icon">♧</span><span style="flex:1"><b>Grup yang sudah bergabung di aplikasi ini</b><div class="muted">Lihat grup dan anggota setiap grup</div></span><b id="groupCount">0</b>
@@ -377,6 +403,12 @@ body.invite-only #bottomNav {
     <b>Buat Grup</b>
     <label style="display:block;margin-top:10px">Nama grup</label>
     <input id="newGroupName" placeholder="Masukkan nama grup" style="margin-top:6px">
+    <label style="display:block;margin-top:10px">Jenis grup</label>
+    <select id="newGroupType" style="width:100%;padding:11px;border:1px solid #dce6f2;border-radius:9px;background:#fff;margin-top:6px" onchange="updateGroupTypeHint()">
+      <option value="free">Grup Bebas</option>
+      <option value="business">Grup untuk Usaha</option>
+    </select>
+    <p class="muted" id="newGroupTypeHint">Grup Bebas digunakan untuk percakapan biasa bersama anggota grup.</p>
     <label style="display:block;margin-top:10px">Alasan / tujuan pembuatan grup</label>
     <textarea id="newGroupReason" rows="3" placeholder="Jelaskan tujuan grup" style="margin-top:6px"></textarea>
     <p><b>Tambahkan teman ke grup</b></p><p class="muted">Tekan Tambahkan pada teman yang ingin dimasukkan.</p>
@@ -408,7 +440,7 @@ body.invite-only #bottomNav {
           <div id="chatProfileWa">WhatsApp: belum ditambahkan</div>
         </div>
       </div>
-      <button class="sales-button" onclick="viewSales()">Lihat Jualan</button>
+      <button class="sales-button" onclick="viewSales()">Mulai Memesan</button>
     </div>
     <div class="messages" id="messages"></div>
     <div class="composer">
@@ -833,6 +865,7 @@ let friendSearchQuery='';
 let viewedUserId='';
 let groupsData=readStore('cs_groups',[]);
 let activeGroupId='';
+let currentSalesGroupId='';
 let directoryGroupView=false;
 let pendingGroupMembers=[];
 
@@ -891,17 +924,22 @@ function updateOwnerMenu(){
  }
 }
 function makeAccountId(){
+ // Semua akun BARU menggunakan RSI- diikuti tepat enam angka acak.
+ // ID lama tetap diterima untuk akun yang sudah terdaftar, tetapi tidak dibuat lagi.
  const used=readStore('cs_used_account_codes',[]);
  const localIds=[profile.id,...friends.map(f=>f.id),...userDirectory.map(u=>u.id),...remoteUsers.map(u=>u.id)].filter(Boolean);
- const normalizedUsed=new Set([...used,...localIds].map(x=>String(x).toUpperCase()));
+ const normalizedUsed=new Set([...used,...localIds].map(x=>String(x).trim().toUpperCase()));
  for(let attempt=0;attempt<1000000;attempt++){
-  const digits=String(Math.floor(Math.random()*100000)).padStart(5,'0');
-  const id='D-'+digits;
-  if(![OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(id.toUpperCase()) && !normalizedUsed.has(id.toUpperCase())){
+  let digits;
+  if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+   const random=new Uint32Array(1);window.crypto.getRandomValues(random);digits=String(random[0]%1000000).padStart(6,'0');
+  }else digits=String(Math.floor(Math.random()*1000000)).padStart(6,'0');
+  const id='RSI-'+digits;
+  if(!normalizedUsed.has(id)){
    used.push(id);saveStore('cs_used_account_codes',used);return id;
   }
  }
- throw new Error('Kode akun unik tidak berhasil dibuat. Silakan coba lagi.');
+ throw new Error('Kode akun RSI unik tidak berhasil dibuat. Silakan coba lagi.');
 }
 let CURRENT_USER_ID=profile.id||'';
 if(CURRENT_USER_ID && inviteAccountCode && inviteAccountCode!==String(CURRENT_USER_ID).trim().toUpperCase() && localStorage.getItem('cs_registered')==='true'){
@@ -1073,7 +1111,14 @@ function makeId(){return 'p'+Date.now()+Math.random().toString(16).slice(2,7)}
 function toggleMenu(){if(isInviteOnlyAccount())return;$('dropdown').classList.toggle('show')}
 
 document.addEventListener('click',e=>{
- if(!$('menuWrap').contains(e.target))$('dropdown').classList.remove('show')
+ // Tutup menu titik tiga utama saat pengguna menekan area di luarnya.
+ if(!$('menuWrap').contains(e.target))$('dropdown').classList.remove('show');
+ // Tutup juga menu titik tiga pada kartu teman ketika area di luar menu ditekan.
+ if(openFriendMenuId && !e.target.closest('.friend-more-wrap')){
+  openFriendMenuId='';
+  // Perbarui daftar hanya jika pengguna masih berada di halaman daftar Chat.
+  if(currentPageId==='chatList')renderChatList();
+ }
 });
 
 let pageHistory=[];
@@ -1111,7 +1156,7 @@ function goBack(){
  syncFriendSearchFab();
 }
 function openPage(id,title,skipHistory=false){
- if(isInviteOnlyAccount() && !['salesPlaces','salesMenu'].includes(id)){
+ if(isInviteOnlyAccount() && !['salesPlaces','salesMenu','salesCart'].includes(id)){
   alert('Akun undangan hanya dapat menggunakan percakapan dengan pengundang dan melihat usaha pengundang.');
   applyInviteOnlyInterface();
   const target=restrictedInviterCode();if(target && $('chatScreen').classList.contains('hidden'))openInviterChat(target);
@@ -1129,7 +1174,7 @@ function openPage(id,title,skipHistory=false){
  if($(id))$(id).classList.add('active');
  $('pageTitle').textContent=title;
  pageTitles[id]=title;syncBackButton();
- const navPage=({accounts:'account',register:'account',settings:'account',privacy:'account',editAccount:'account',business:'account',businessManage:'account',aboutAccount:'account',create:'home',comments:'home',history:'account',search:'home',aboutApp:'account',aboutUsers:'account',aboutGroups:'account'}[id]||id);
+ const navPage=({salesCart:'chat',salesPlaces:'chat',salesMenu:'chat',accounts:'account',register:'account',settings:'account',privacy:'account',editAccount:'account',business:'account',businessManage:'account',aboutAccount:'account',create:'home',comments:'home',history:'account',search:'home',aboutApp:'account',aboutUsers:'account',aboutGroups:'account'}[id]||id);
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===navPage));
  $('dropdown').classList.remove('show');
  $('menuWrap').classList.toggle('hidden',
@@ -1659,17 +1704,18 @@ function renderGroups(){
 function showCreateGroup(){
  pendingGroupMembers=[CURRENT_USER_ID];
  $('groupDirectory').classList.add('hidden');$('addGroupButton').classList.add('hidden');$('groupCreateCard').classList.remove('hidden');
- $('newGroupName').value='';$('newGroupReason').value='';renderGroupFriendPicker();
+ $('newGroupName').value='';$('newGroupReason').value='';$('newGroupType').value='free';updateGroupTypeHint();renderGroupFriendPicker();
 }
 function cancelCreateGroup(){ $('groupCreateCard').classList.add('hidden');$('addGroupButton').classList.remove('hidden');$('groupDirectory').classList.remove('hidden'); }
+function updateGroupTypeHint(){const el=$('newGroupTypeHint');if(el)el.textContent=$('newGroupType').value==='business'?'Grup ini menampilkan jualan milik pembuat grup. Menu dan harga mengikuti data usaha yang sudah ditambahkan pemilik.':'Grup Bebas digunakan untuk percakapan biasa bersama anggota grup.';}
 function renderGroupFriendPicker(){
  $('groupFriendPicker').innerHTML=friends.filter(f=>f.id!==CURRENT_USER_ID).map(f=>{const added=pendingGroupMembers.includes(f.id);return `<div class="friend"><div class="avatar">${escapeHTML((f.name||'?')[0])}</div><div style="flex:1;min-width:0"><b>${escapeHTML(f.name)}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div></div><button class="${added?'soft':'primary'}" onclick="toggleGroupMember('${escapeHTML(f.id)}')">${added?'Ditambahkan ✓':'Tambahkan'}</button></div>`}).join('')||'<p class="muted">Belum ada teman. Tambahkan teman melalui Tentang Aplikasi terlebih dahulu.</p>';
 }
 function toggleGroupMember(id){pendingGroupMembers=pendingGroupMembers.includes(id)?pendingGroupMembers.filter(x=>x!==id):[...pendingGroupMembers,id];renderGroupFriendPicker()}
 function createGroup(){
- const name=$('newGroupName').value.trim(),reason=$('newGroupReason').value.trim();
+ const name=$('newGroupName').value.trim(),reason=$('newGroupReason').value.trim(),groupType=$('newGroupType')?.value||'free';
  if(!name){alert('Masukkan nama grup terlebih dahulu.');return;}
- groupsData=readStore('cs_groups',[]);const newGroup={id:makeId(),name,reason,ownerId:CURRENT_USER_ID,members:[...pendingGroupMembers],createdAt:Date.now()};groupsData.push(newGroup);
+ groupsData=readStore('cs_groups',[]);const newGroup={id:makeId(),name,reason,type:groupType,ownerId:CURRENT_USER_ID,members:[...new Set([CURRENT_USER_ID,...pendingGroupMembers])],createdAt:Date.now(),businessOwnerCode:groupType==='business'?CURRENT_USER_ID:''};groupsData.push(newGroup);
  saveStore('cs_groups',groupsData);cancelCreateGroup();renderGroups();renderAboutApp();syncGroupToSupabase(newGroup);alert('Grup berhasil disimpan.');
 }
 function openGroup(id){
@@ -1681,12 +1727,12 @@ function openGroup(id){
  activeGroupId=id;const users=allKnownUsers();
  const isOwner=(g.ownerId||CURRENT_USER_ID)===CURRENT_USER_ID;
  $('groupDirectory').classList.add('hidden');$('groupCreateCard').classList.add('hidden');$('addGroupButton').classList.add('hidden');$('groupDetails').classList.remove('hidden');
- $('groupDetails').innerHTML=`<button class="soft" onclick="goBack()">← Kembali</button><div class="card"><h3 style="margin-top:0">${escapeHTML(g.name)}</h3><p class="muted">${escapeHTML(g.reason||'Belum ada alasan atau tujuan grup.')}</p><div class="row spread"><b>Anggota grup (${(g.members||[]).length})</b>${isOwner&&!openedFromDirectory?`<button class="primary" onclick="openGroupChat('${escapeHTML(g.id)}')">Chat Grup</button>`:''}</div>${!isOwner?'<p class="muted">Kamu dapat melihat informasi dan anggota grup ini, tetapi hanya pemilik grup yang dapat membuka percakapan grup.</p>':''}${(g.members||[]).map(mid=>{const u=users.find(x=>x.id===mid)||friends.find(x=>x.id===mid)||{name:'Pengguna',id:mid};const isFriend=friends.some(f=>f.id===u.id);return `<div class="friend"><div class="avatar">${escapeHTML((u.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name)}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div>${u.id===CURRENT_USER_ID?'':isFriend?`<button class="soft" onclick="openChatById('${escapeHTML(u.id)}')">Chat</button>`:`<button class="primary" onclick="addFriend('${escapeHTML(u.id)}')">Tambah jadi teman</button>`}</div>`}).join('')||'<p class="muted">Belum ada anggota grup.</p>'}</div>`;
+ $('groupDetails').innerHTML=`<button class="soft" onclick="goBack()">← Kembali</button><div class="card"><h3 style="margin-top:0">${escapeHTML(g.name)}</h3><p class="muted">${escapeHTML(g.reason||'Belum ada alasan atau tujuan grup.')}</p><p><b>Jenis grup:</b> ${g.type==='business'?'Grup untuk Usaha':'Grup Bebas'}</p>${g.type==='business'?`<p class="muted">Jualan otomatis mengikuti usaha yang dimiliki pembuat grup (${escapeHTML(g.businessOwnerCode||g.ownerId||'')}).</p><button class="primary" style="width:100%;margin-bottom:10px" onclick="openGroupBusiness('${escapeHTML(g.id)}')">Lihat Jualan</button>`:''}<div class="row spread"><b>Anggota grup (${(g.members||[]).length})</b>${isOwner&&!openedFromDirectory?`<button class="primary" onclick="openGroupChat('${escapeHTML(g.id)}')">Chat Grup</button>`:''}</div>${!isOwner?'<p class="muted">Kamu dapat melihat informasi dan anggota grup ini, tetapi hanya pemilik grup yang dapat membuka percakapan grup.</p>':''}${(g.members||[]).map(mid=>{const u=users.find(x=>x.id===mid)||friends.find(x=>x.id===mid)||{name:'Pengguna',id:mid};const isFriend=friends.some(f=>f.id===u.id);return `<div class="friend"><div class="avatar">${escapeHTML((u.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name)}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div>${u.id===CURRENT_USER_ID?'':isFriend?`<button class="soft" onclick="openChatById('${escapeHTML(u.id)}')">Chat</button>`:`<button class="primary" onclick="addFriend('${escapeHTML(u.id)}')">Tambah jadi teman</button>`}</div>`}).join('')||'<p class="muted">Belum ada anggota grup.</p>'}</div>`;
 }
 function openGroupChat(id){
  const g=readStore('cs_groups',[]).find(x=>x.id===id);if(!g)return;
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
- currentChat='group:'+id;currentChatFriendId='';$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent='Grup · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';
+ currentChat='group:'+id;currentChatFriendId='';activeGroupId=id;$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent=(g.type==='business'?'Grup untuk Usaha':'Grup Bebas')+' · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display=g.type==='business'?'':'none';
  $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';renderMessages();
 }
 async function copyAppLink(){
@@ -1820,7 +1866,7 @@ function openChat(name,friendId=null){
  $('chatFriendName').textContent=name;
  $('chatProfileName').textContent=name;
  $('chatProfileId').textContent='ID akun: '+friend.id;
- $('chatProfileWa').textContent='WhatsApp: '+(friend.wa||'belum ditambahkan');
+ $('chatProfileWa').textContent='WhatsApp: '+(friend.wa||'belum ditambahkan');const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display='';
  $('normalHeader').classList.add('hidden');
  $('normalMain').classList.add('hidden');
  $('bottomNav').classList.remove('hidden');
@@ -1858,7 +1904,7 @@ function createShoppingId(){
 async function fetchShoppingPlaces(ownerCode){
  await initSupabase();
  const {data,error}=await supabaseClient.from('cs_shopping_places')
-  .select('id,owner_id,owner_account_code,name,menus,receiver_account_code,created_at,updated_at')
+  .select('id,owner_id,owner_account_code,name,region_name,menus,receiver_account_code,created_at,updated_at')
   .eq('owner_account_code',String(ownerCode||'').trim().toUpperCase())
   .order('created_at',{ascending:true});
  if(error)throw error;
@@ -1888,6 +1934,7 @@ function showShoppingPlaceForm(){
  editingShoppingPlaceId='';
  $('shoppingPlaceEditorTitle').textContent='Tambah Usaha';
  $('shoppingPlaceName').value='';
+ $('shoppingPlaceRegion').value='';
  $('shoppingPlaceReceiver').value='';
  $('shoppingPlaceEditor').classList.remove('hidden');
  $('shoppingPlaceName').focus();
@@ -1904,7 +1951,7 @@ function manageShoppingMenus(id){
 function renderMyShoppingPlaces(){
  const host=$('myShoppingPlaces');if(!host)return;
  host.innerHTML=myShoppingPlaces.map(place=>`<div class="card">
-  <div class="row spread" style="gap:10px;flex-wrap:wrap"><b style="min-width:0;flex:1">${escapeHTML(place.name||'Usaha')}</b></div>
+  <div class="row spread" style="gap:10px;flex-wrap:wrap"><b style="min-width:0;flex:1">${escapeHTML(place.name||'Usaha')}</b></div><div class="muted" style="margin-top:5px">Wilayah: ${escapeHTML(place.region_name||'Belum diisi')}</div>
   <div class="row" style="gap:7px;margin-top:12px;flex-wrap:wrap"><button class="soft" onclick="deleteShoppingPlace('${escapeHTML(place.id)}')">Hapus Usaha</button><button class="primary" onclick="manageShoppingMenus('${escapeHTML(place.id)}')">Kelola Usaha</button></div>
  </div>`).join('')||'<div class="card muted">Belum ada tempat usaha. Tekan “Tambah Usaha” untuk menambahkan tempat pertama, misalnya Royal.</div>';
 }
@@ -1917,7 +1964,7 @@ function renderBusinessManagePage(){
  const menus=Array.isArray(place.menus)?place.menus:[];
  host.innerHTML=`<div class="card"><div class="row" style="gap:10px"><button class="soft" onclick="goBack()">← Kembali</button><div style="min-width:0;flex:1"><div class="muted">Mengelola usaha</div><h3 style="margin:4px 0 0;overflow-wrap:anywhere">${escapeHTML(place.name||'Usaha')}</h3></div></div></div>
  <div class="row spread" style="margin:0 0 12px;gap:8px"><b>Menu dan Varian</b><button class="primary" onclick="showShoppingMenuForm('${escapeHTML(place.id)}')">＋ Tambah Menu</button></div>
- ${menus.map(menu=>`<div class="card"><div class="row spread" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="soft" onclick="editShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Edit Menu</button><button class="soft" onclick="deleteShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Hapus Menu</button></div></div>
+ ${menus.map(menu=>`<div class="card">${menu.image_url?`<img class="shopping-product-image" src="${escapeHTML(menu.image_url)}" alt="${escapeHTML(menu.name||'Gambar menu')}" loading="lazy">`:''}<div class="row spread" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="soft" onclick="editShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Edit Menu</button><button class="soft" onclick="deleteShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Hapus Menu</button></div></div>
  ${menu.type==='none'?`<div style="margin-top:10px">Harga: <b>${formatRupiah(menu.price)}</b></div>`:(menu.variants||[]).map((v,i)=>`<div class="shopping-menu-row" style="margin-top:9px"><div class="row spread" style="gap:8px"><div style="min-width:0;flex:1"><div>${escapeHTML(v.name||'Varian')}</div><b>${formatRupiah(menu.type==='same'?(menu.price??v.price):v.price)}</b></div><button class="soft" onclick="deleteShoppingVariant('${escapeHTML(place.id)}','${escapeHTML(menu.id)}',${i})">Hapus Varian</button></div></div>`).join('')||'<div class="muted" style="margin-top:10px">Belum ada varian.</div>'}
  </div>`).join('')||'<div class="card muted">Usaha ini belum memiliki menu. Tekan “Tambah Menu” untuk mulai menambahkan.</div>'}`;
 }
@@ -1938,6 +1985,7 @@ function fillShoppingPlaceSelect(){
 }
 async function saveShoppingPlace(){
  const name=$('shoppingPlaceName').value.trim();
+ const regionName=String($('shoppingPlaceRegion')?.value||'').trim();
  const receiverCode=$('shoppingPlaceReceiver').value.trim().toUpperCase();
  if(!name){shoppingStatus('shoppingPlaceStatus','Nama tempat belanja wajib diisi.');return;}
  if(receiverCode && !/^(?:D-\d{5}|RSI-\d{6})$/.test(receiverCode)){shoppingStatus('shoppingPlaceStatus','Format ID penerima harus seperti D-48217.');return;}
@@ -1953,12 +2001,12 @@ async function saveShoppingPlace(){
   }
   const wasEditing=Boolean(editingShoppingPlaceId);
   const savedPlaceId=wasEditing?editingShoppingPlaceId:createShoppingId();
-  const payload={name,menus:[],owner_id:authId,receiver_account_code:receiverCode||null};
+  const payload={name,region_name:regionName||null,menus:[],owner_id:authId,receiver_account_code:receiverCode||null};
   if(wasEditing){
    const old=myShoppingPlaces.find(p=>p.id===savedPlaceId);
    if(!old)throw new Error('Tempat belanja yang diedit tidak ditemukan.');
    payload.menus=old.menus||[];
-   const {error}=await supabaseClient.from('cs_shopping_places').update({name,menus:payload.menus,receiver_account_code:payload.receiver_account_code}).eq('id',savedPlaceId).eq('owner_id',authId);
+   const {error}=await supabaseClient.from('cs_shopping_places').update({name,region_name:payload.region_name,menus:payload.menus,receiver_account_code:payload.receiver_account_code}).eq('id',savedPlaceId).eq('owner_id',authId);
    if(error)throw error;
   }else{
    payload.id=savedPlaceId;
@@ -1967,6 +2015,7 @@ async function saveShoppingPlace(){
   }
   editingShoppingPlaceId='';
   $('shoppingPlaceName').value='';
+  $('shoppingPlaceRegion').value='';
   $('shoppingPlaceReceiver').value='';
   $('shoppingPlaceEditor').classList.add('hidden');
   await loadMyShoppingPlaces();
@@ -1980,11 +2029,11 @@ async function saveShoppingPlace(){
 }
 function editShoppingPlace(id){
  const p=myShoppingPlaces.find(x=>x.id===id);if(!p)return;
- hideShoppingEditors();editingShoppingPlaceId=id;$('shoppingPlaceEditorTitle').textContent='Edit Usaha';$('shoppingPlaceName').value=p.name||'';$('shoppingPlaceReceiver').value=p.receiver_account_code||'';
+ hideShoppingEditors();editingShoppingPlaceId=id;$('shoppingPlaceEditorTitle').textContent='Edit Usaha';$('shoppingPlaceName').value=p.name||'';$('shoppingPlaceRegion').value=p.region_name||'';$('shoppingPlaceReceiver').value=p.receiver_account_code||'';
  $('shoppingPlaceEditor').classList.remove('hidden');$('shoppingPlaceName').focus();$('shoppingPlaceEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelShoppingPlaceEdit(){
- editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceReceiver').value='';$('shoppingPlaceEditor').classList.add('hidden');
+ editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceRegion').value='';$('shoppingPlaceReceiver').value='';$('shoppingPlaceEditor').classList.add('hidden');
 }
 async function deleteShoppingPlace(id){
  if(!confirm('Hapus usaha ini beserta seluruh menu dan semua variannya? Tindakan ini tidak dapat dibatalkan.'))return;
@@ -2020,14 +2069,14 @@ function addShoppingVariantRow(name='',price=''){
  host.appendChild(row);
 }
 function clearShoppingMenuForm(){
- editingShoppingMenuId='';$('shoppingMenuEditorTitle').textContent='＋ Tambah Menu';$('shoppingMenuName').value='';$('shoppingMenuType').value='different';
+ editingShoppingMenuId='';$('shoppingMenuEditorTitle').textContent='＋ Tambah Menu';$('shoppingMenuName').value='';$('shoppingMenuType').value='different';if($('shoppingMenuImage'))$('shoppingMenuImage').value='';if($('shoppingMenuImagePreview'))$('shoppingMenuImagePreview').innerHTML='';
  $('cancelMenuEdit').classList.add('hidden');renderMenuEditor();
 }
 function cancelShoppingMenuEdit(){clearShoppingMenuForm();shoppingStatus('shoppingMenuStatus','');$('shoppingMenuEditor').classList.add('hidden');}
 function editShoppingMenu(placeId,menuId){
  const place=myShoppingPlaces.find(p=>p.id===placeId);const menu=place?.menus?.find(m=>m.id===menuId);if(!menu)return;
  hideShoppingEditors();$('shoppingMenuEditor').classList.remove('hidden');$('shoppingMenuPlaceName').textContent=place.name||'Tempat Usaha';
- $('menuPlaceSelect').value=placeId;$('shoppingMenuName').value=menu.name||'';
+ $('menuPlaceSelect').value=placeId;$('shoppingMenuName').value=menu.name||'';if($('shoppingMenuImagePreview'))$('shoppingMenuImagePreview').innerHTML=menu.image_url?`<img class="shopping-product-image" style="max-width:220px" src="${escapeHTML(menu.image_url)}" alt="Gambar menu"><span>Gambar saat ini. Pilih file baru untuk menggantinya.</span>`:'Belum ada gambar menu.';
  $('shoppingMenuType').value=menu.type||'different';renderMenuEditor();
  if(menu.type==='none')$('shoppingMenuSinglePrice').value=menu.price??'';
  else{
@@ -2039,6 +2088,21 @@ function editShoppingMenu(placeId,menuId){
  editingShoppingMenuId=menuId;$('shoppingMenuEditorTitle').textContent='Edit Menu';$('cancelMenuEdit').classList.remove('hidden');
  $('shoppingMenuName').scrollIntoView({behavior:'smooth',block:'center'});
 }
+async function uploadShoppingMenuImage(file,placeId,menuId){
+ if(!file)return '';
+ if(!file.type||!file.type.startsWith('image/'))throw new Error('File yang dipilih harus berupa gambar.');
+ if(file.size>8*1024*1024)throw new Error('Ukuran gambar maksimal 8 MB.');
+ await getVerifiedChatSession();
+ const authId=activeAuthId();if(!authId)throw new Error('Sesi Supabase tidak tersedia untuk mengunggah gambar.');
+ const ext=(String(file.name||'jpg').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+ const path=`${authId}/${String(placeId).replace(/[^a-zA-Z0-9_-]/g,'_')}/${String(menuId).replace(/[^a-zA-Z0-9_-]/g,'_')}_${Date.now()}.${ext}`;
+ const {data,error}=await supabaseClient.storage.from('cs-shopping-menu-images').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});
+ if(error)throw new Error('Gambar belum berhasil diunggah. Pastikan bucket cs-shopping-menu-images dan kebijakan Storage sudah dibuat. '+error.message);
+ const {data:publicData}=supabaseClient.storage.from('cs-shopping-menu-images').getPublicUrl(data.path);
+ if(!publicData?.publicUrl)throw new Error('Alamat gambar dari Supabase Storage tidak berhasil dibuat.');
+ return publicData.publicUrl;
+}
+if($('shoppingMenuImage'))$('shoppingMenuImage').addEventListener('change',()=>{const f=$('shoppingMenuImage').files?.[0];const host=$('shoppingMenuImagePreview');if(!host)return;if(!f){host.textContent='';return;}const url=URL.createObjectURL(f);host.innerHTML=`<img class="shopping-product-image" style="max-width:220px" src="${url}" alt="Pratinjau gambar menu">`;});
 async function saveShoppingMenu(){
  const placeId=$('menuPlaceSelect').value;
  const name=$('shoppingMenuName').value.trim();
@@ -2080,6 +2144,10 @@ async function saveShoppingMenu(){
   await getVerifiedChatSession();
   const place=myShoppingPlaces.find(p=>p.id===placeId);
   if(!place)throw new Error('Tempat belanja tidak ditemukan. Muat ulang daftar tempat.');
+  const oldMenu=(place.menus||[]).find(m=>String(m.id)===String(menu.id));
+  menu.image_url=oldMenu?.image_url||'';
+  const imageFile=$('shoppingMenuImage')?.files?.[0];
+  if(imageFile)menu.image_url=await uploadShoppingMenuImage(imageFile,placeId,menu.id);
   const menus=[...(place.menus||[])];
   const index=menus.findIndex(m=>m.id===menu.id);
   if(index>=0)menus[index]=menu;else menus.push(menu);
@@ -2131,165 +2199,165 @@ function getCurrentChatFriend(){
  return allKnownUsers().find(u=>String(u.name||'')===chatId)||
   friends.find(u=>String(u.name||'')===chatId)||null;
 }
-async function viewSales(){
- let friend=getCurrentChatFriend();
- if(isInviteOnlyAccount()){
-  const target=restrictedInviterCode();
-  friend=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').trim().toUpperCase()===target)||friend;
-  if(!target||!friend||String(friend.id||'').trim().toUpperCase()!==target){alert('Usaha yang dapat dilihat hanya milik orang yang mengirimkan link.');return;}
-  if(String(currentChatFriendId||'').trim().toUpperCase()!==target){openInviterChat(target);return;}
- }
- if(!friend||!friend.id){alert('ID akun teman tidak ditemukan. Tutup chat lalu buka kembali dari daftar Chat.');return;}
- selectedSalesOwnerCode=String(friend.id).trim().toUpperCase();
- openPage('salesPlaces','TEMPAT BELANJA');
- $('salesPlacesContent').innerHTML=(isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'')+'<div class="card muted">Memuat tempat belanja...</div>';
- try{
-  const places=await fetchShoppingPlaces(selectedSalesOwnerCode);
-  $('salesPlacesContent').innerHTML=(isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'')+`<div class="card"><b>Tempat Belanja ${escapeHTML(friend.name||selectedSalesOwnerCode)}</b><div class="muted">ID akun: ${escapeHTML(selectedSalesOwnerCode)}</div></div>`+
-   (places.map(p=>`<button class="setting" style="width:100%" onclick="openSalesPlace('${escapeHTML(p.id)}')"><span class="setting-icon">🛍</span><span style="flex:1"><b>${escapeHTML(p.name)}</b><div class="muted">${(p.menus||[]).length} menu</div></span><span>›</span></button>`).join('')||'<div class="card muted">Teman ini belum menambahkan tempat belanja.</div>');
- }catch(e){$('salesPlacesContent').innerHTML='<div class="card">Tempat belanja belum dapat dimuat dari Supabase.<p class="muted">'+escapeHTML(e?.message||String(e))+'</p><button class="soft" onclick="viewSales()">Coba Lagi</button></div>';}
+let activeSalesRegion='';
+let salesCart=[];
+function salesCartStorageKey(){return 'cs_sales_cart_v1_'+String(CURRENT_USER_ID||'guest')+'_'+String(selectedSalesOwnerCode||'').toUpperCase();}
+function loadSalesCart(){try{const x=JSON.parse(localStorage.getItem(salesCartStorageKey())||'[]');salesCart=Array.isArray(x)?x:[];}catch(e){salesCart=[];}}
+function saveSalesCart(){try{localStorage.setItem(salesCartStorageKey(),JSON.stringify(salesCart));}catch(e){console.warn('Keranjang tidak dapat disimpan lokal:',e);}}
+function salesCartCount(){return salesCart.reduce((n,x)=>n+Math.max(0,Number(x.qty)||0),0);}
+function salesCartTotal(){return salesCart.reduce((n,x)=>n+(Number(x.price)||0)*(Number(x.qty)||0),0);}
+function renderSalesPlaces(places,ownerName='Pemilik usaha',backButton=''){
+ const cards=places.map(p=>`<button class="setting" style="width:100%" onclick="openSalesPlace('${escapeHTML(p.id)}')"><span class="setting-icon">🛍</span><span style="flex:1;min-width:0"><b>${escapeHTML(p.name||'Tempat usaha')}</b><div class="muted">${(p.menus||[]).length} menu</div></span><span>›</span></button>`).join('');
+ $('salesPlacesContent').innerHTML=`${backButton}<div class="card"><b>Tempat jualan ${escapeHTML(ownerName)}</b><div class="muted">Pilih salah satu tempat jualan untuk melihat menu. Setelah menekan Kirim Pesanan, pesanan langsung dikirim ke pemilik akun dan aplikasi kembali ke chat.</div></div>${cards||'<div class="card muted">Pemilik akun ini belum menambahkan tempat jualan.</div>'}`;
 }
+function openSalesPlacePicker(){
+ const host=$('salesPlacesContent');if(!host)return;
+ const existing=document.getElementById('salesPlacePicker');if(existing){existing.remove();return;}
+ const wrap=document.createElement('div');wrap.id='salesPlacePicker';wrap.className='card';
+ wrap.innerHTML='<b>Pilih tempat jualan</b><div class="muted" style="margin:6px 0 10px">Pilih salah satu tempat milik pemilik akun ini.</div>';
+ const list=document.createElement('div');
+ fetchShoppingPlaces(selectedSalesOwnerCode).then(places=>{list.innerHTML=places.map(p=>`<button class="setting" style="width:100%" onclick="selectSalesPlace('${escapeHTML(p.id)}')"><span style="flex:1"><b>${escapeHTML(p.name||'Tempat usaha')}</b><div class="muted">${escapeHTML(p.region_name||'Wilayah belum diisi')}</div></span><span>›</span></button>`).join('')||'<div class="muted">Belum ada tempat jualan.</div>';}).catch(e=>{list.innerHTML='<div class="muted">Daftar tempat tidak dapat dimuat: '+escapeHTML(e.message||String(e))+'</div>';});
+ wrap.appendChild(list);const close=document.createElement('button');close.className='soft';close.textContent='Tutup';close.style.marginTop='8px';close.onclick=()=>wrap.remove();wrap.appendChild(close);host.insertBefore(wrap,host.children[1]||null);
+}
+async function selectSalesPlace(placeId){const places=await fetchShoppingPlaces(selectedSalesOwnerCode);const p=places.find(x=>String(x.id)===String(placeId));if(!p){alert('Tempat jualan tidak ditemukan.');return;}const picker=document.getElementById('salesPlacePicker');if(picker)picker.remove();openSalesPlace(placeId);}
+async function openSalesRegionPicker(){
+ const host=$('salesPlacesContent');if(!host)return;
+ const existing=document.getElementById('salesRegionPicker');if(existing){existing.remove();return;}
+ const wrap=document.createElement('div');wrap.id='salesRegionPicker';wrap.className='card';wrap.innerHTML='<b>Pilih wilayah</b><div class="muted" style="margin:6px 0 10px">Pilihan wilayah berasal dari wilayah yang benar-benar diisi pada data tempat jualan pemilik akun.</div>';
+ const list=document.createElement('div');wrap.appendChild(list);const close=document.createElement('button');close.className='soft';close.textContent='Tutup';close.style.marginTop='8px';close.onclick=()=>wrap.remove();wrap.appendChild(close);host.insertBefore(wrap,host.children[1]||null);
+ try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);const regions=[...new Set(places.map(p=>String(p.region_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));list.innerHTML=[`<button class="setting" style="width:100%" onclick="setSalesRegion('')"><span style="flex:1"><b>Semua wilayah</b></span>${!activeSalesRegion?'✓':''}</button>`,...regions.map(r=>`<button class="setting" style="width:100%" onclick="setSalesRegion('${escapeHTML(r).replace(/'/g,'&#39;')}')"><span style="flex:1"><b>${escapeHTML(r)}</b></span>${activeSalesRegion===r?'✓':''}</button>`)].join('')+(regions.length?'':'<div class="muted">Belum ada wilayah pada data tempat jualan. Pemilik usaha perlu mengisi “Wilayah tempat usaha” di menu Atur Usaha.</div>');}catch(e){list.innerHTML='<div class="muted">Wilayah belum dapat dimuat dari Supabase: '+escapeHTML(e.message||String(e))+'</div>';}
+}
+async function setSalesRegion(region){activeSalesRegion=String(region||'').trim();const picker=document.getElementById('salesRegionPicker');if(picker)picker.remove();await refreshSalesPlaces();}
+async function refreshSalesPlaces(){const places=await fetchShoppingPlaces(selectedSalesOwnerCode);const owner=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').toUpperCase()===String(selectedSalesOwnerCode).toUpperCase());let back='';if(currentSalesGroupId)back='<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupChat()">← Kembali ke grup</button>';else if(isInviteOnlyAccount())back='<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>';renderSalesPlaces(places,owner?.name||selectedSalesOwnerCode,back);}
+async function viewSales(){
+ if(String(currentChat||'').startsWith('group:')){const g=readStore('cs_groups',[]).find(x=>x.id===String(currentChat).slice(6));if(!g||g.type!=='business'){alert('Fitur pemesanan melalui grup hanya tersedia pada Grup untuk Usaha.');return;}return openGroupBusiness(g.id);}
+ currentSalesGroupId='';let friend=getCurrentChatFriend();
+ if(isInviteOnlyAccount()){const target=restrictedInviterCode();friend=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').trim().toUpperCase()===target)||friend;if(!target||!friend||String(friend.id||'').trim().toUpperCase()!==target){alert('Usaha yang dapat dilihat hanya milik orang yang mengirimkan link.');return;}if(String(currentChatFriendId||'').trim().toUpperCase()!==target){openInviterChat(target);return;}}
+ if(!friend||!friend.id){alert('ID akun teman tidak ditemukan. Tutup chat lalu buka kembali dari daftar Chat.');return;}
+ selectedSalesOwnerCode=String(friend.id).trim().toUpperCase();activeSalesRegion='';loadSalesCart();openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
+ try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);renderSalesPlaces(places,friend.name||selectedSalesOwnerCode,isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'');}
+ catch(e){$('salesPlacesContent').innerHTML='<div class="card">Tempat jualan belum dapat dimuat dari Supabase.<p class="muted">'+escapeHTML(e?.message||String(e))+'</p><button class="soft" onclick="viewSales()">Coba Lagi</button></div>';}
+}
+async function openGroupBusiness(groupId){
+ const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(groupId));if(!g||g.type!=='business'){alert('Grup ini bukan Grup untuk Usaha.');return;}
+ currentSalesGroupId=String(g.id);selectedSalesOwnerCode=String(g.businessOwnerCode||g.ownerId||'').trim().toUpperCase();if(!selectedSalesOwnerCode){alert('ID pemilik usaha grup tidak ditemukan.');return;}loadSalesCart();activeSalesRegion='';openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
+ try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);renderSalesPlaces(places,'pembuat grup','<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupChat()">← Kembali ke grup</button>');}catch(e){$('salesPlacesContent').innerHTML='<button class="soft" onclick="returnToGroupChat()">← Kembali ke grup</button><div class="card">Jualan belum dapat dimuat: '+escapeHTML(e?.message||String(e))+'</div>';}
+}
+function returnToGroupChat(){const id=currentSalesGroupId;if(id)openGroupChat(id);}
+function returnToGroupSalesPlaces(){refreshSalesPlaces().catch(e=>alert('Gagal memuat tempat jualan: '+(e.message||String(e))));}
 async function openSalesPlace(placeId){
- if(isInviteOnlyAccount() && String(selectedSalesOwnerCode||'').trim().toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat melihat usaha pengundang.');return;}
- selectedSalesPlaceId=placeId;
- currentSalesPlace=null;
- openPage('salesMenu','MENU JUALAN');
- $('salesMenuContent').innerHTML='<div class="card muted">Memuat menu...</div>';
- try{
-  const places=await fetchShoppingPlaces(selectedSalesOwnerCode);
-  const place=places.find(p=>p.id===placeId);
-  if(!place)throw new Error('Tempat belanja tidak ditemukan atau sudah dihapus.');
-  currentSalesPlace=place;
-  renderSalesMenu(place);
-  if(isInviteOnlyAccount())$('salesMenuContent').insertAdjacentHTML('afterbegin','<button class="soft" style="width:100%;margin-bottom:10px" onclick="viewSales()">← Kembali ke tempat usaha</button><button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">Kembali ke chat</button>');
- }catch(e){$('salesMenuContent').innerHTML='<div class="card">'+escapeHTML(e?.message||String(e))+'</div>';}
+ if(isInviteOnlyAccount()&&String(selectedSalesOwnerCode||'').trim().toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat melihat usaha pengundang.');return;}
+ selectedSalesPlaceId=String(placeId);currentSalesPlace=null;openPage('salesMenu','MENU JUALAN');$('salesMenuContent').innerHTML='<div class="card muted">Memuat menu...</div>';
+ try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);const place=places.find(p=>String(p.id)===String(placeId));if(!place)throw new Error('Tempat jualan tidak ditemukan atau sudah dihapus.');currentSalesPlace=place;renderSalesMenu(place);if(currentSalesGroupId)$('salesMenuContent').insertAdjacentHTML('afterbegin','<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupSalesPlaces()">← Kembali ke tempat usaha</button><button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupChat()">Kembali ke grup</button>');else if(isInviteOnlyAccount())$('salesMenuContent').insertAdjacentHTML('afterbegin','<button class="soft" style="width:100%;margin-bottom:10px" onclick="viewSales()">← Kembali ke tempat usaha</button><button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">Kembali ke chat</button>');}
+ catch(e){$('salesMenuContent').innerHTML='<div class="card">'+escapeHTML(e?.message||String(e))+'</div>';}
 }
 function getSalesOrderLines(place){
- const lines=[];
- (place?.menus||[]).forEach(menu=>{
-  if(menu.type==='none'){
-   const key=menu.id+'::single';
-   const qty=Number(salesQuantities[key]||0);
-   if(qty>0)lines.push({name:menu.name,variant:'',qty,price:Number(menu.price)||0,subtotal:qty*(Number(menu.price)||0)});
-  }else{
-   (menu.variants||[]).forEach((v,i)=>{
-    const key=menu.id+'::'+i;
-    const qty=Number(salesQuantities[key]||0);
-    if(qty>0)lines.push({name:menu.name,variant:v.name||'',qty,price:Number(v.price)||0,subtotal:qty*(Number(v.price)||0)});
-   });
-  }
- });
- return lines;
+ const lines=[];(place?.menus||[]).forEach(menu=>{if(menu.type==='none'){const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:'',qty,price:Number(menu.price)||0,subtotal:qty*(Number(menu.price)||0),image_url:menu.image_url||''});}else{(menu.variants||[]).forEach((v,i)=>{const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:v.name||'',qty,price:Number(v.price)||0,subtotal:qty*(Number(v.price)||0),image_url:menu.image_url||''});});}});return lines;
 }
 function renderSalesMenu(place){
  currentSalesPlace=place;
- let html=`<div class="card"><button class="soft" onclick="viewSales()">← Daftar Tempat Belanja</button><h3>${escapeHTML(place.name)}</h3><div class="muted">Pilih menu atau varian, lalu atur jumlah pesanan.</div></div>`;
- const lines=[];
- (place.menus||[]).forEach(menu=>{
+ let html=`<div class="card"><button class="soft" onclick="returnToSalesPlaces()">← Daftar Tempat Jualan</button><h3>${escapeHTML(place.name)}</h3><div class="muted">Pilih varian dan atur jumlah dengan tombol − dan +, lalu kirim pesanan.</div></div>`;
+ const menuCards=(place.menus||[]).map(menu=>{
+  const img=menu.image_url?`<img class="sales-menu-thumb" src="${escapeHTML(menu.image_url)}" alt="${escapeHTML(menu.name||'Gambar menu')}" loading="lazy" onclick="openMenuImageLightbox(this.src,this.alt)" title="Tekan untuk memperbesar gambar" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMenuImageLightbox(this.src,this.alt)}">`:'';
   if(menu.type==='none'){
-   const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);
-   lines.push(`<div class="shopping-menu-row"><div class="row spread"><div style="flex:1;min-width:0"><b>${escapeHTML(menu.name)}</b><div class="muted">${formatRupiah(menu.price)}</div></div><div class="qty-control"><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div></div>`);
-  }else{
-   const vars=menu.variants||[];
-   lines.push(`<div class="shopping-menu-row"><b>${escapeHTML(menu.name)}</b>${vars.map((v,i)=>{
-    const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);
-    return `<div class="row spread" style="padding:9px 0;gap:8px"><div style="flex:1;min-width:0"><div>${escapeHTML(v.name)}</div><div class="muted">${formatRupiah(v.price)}</div></div><div class="qty-control"><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b>${qty}</b><button type="button" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div>`;
-   }).join('')}</div>`);
+   const key=menu.id+'::single',qty=Number(salesQuantities[key]||0),price=Number(menu.price)||0;
+   return `<div class="shopping-menu-row"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-row-main"><div style="flex:1;min-width:0"><div class="sales-menu-name">${escapeHTML(menu.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div></div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" aria-label="Tambah ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div></div></div></div>`;
   }
- });
- const orderLines=getSalesOrderLines(place);
- const total=orderLines.reduce((sum,line)=>sum+line.subtotal,0);
- html+=`<div class="card">${lines.join('')||'<p class="muted">Belum ada menu di tempat ini.</p>'}<div class="row spread" style="border-top:1px solid #dce6f2;padding-top:14px;margin-top:10px"><b>Total pesanan</b><b>${formatRupiah(total)}</b></div><button class="primary" style="width:100%;margin-top:14px" onclick="sendSalesOrder()" ${orderLines.length?'':'disabled'}>Kirim Pesanan</button><div class="muted" id="salesOrderStatus" style="margin-top:9px"></div></div>`;
- $('salesMenuContent').innerHTML=html;
+  const vars=menu.variants||[];
+  return `<div class="shopping-menu-row"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-name">${escapeHTML(menu.name)}</div></div></div>${vars.map((v,i)=>{const key=menu.id+'::'+i,qty=Number(salesQuantities[key]||0),price=Number(menu.type==='same'?(menu.price??v.price):v.price)||0;return `<div class="sales-variant-line"><div class="sales-variant-info"><div>${escapeHTML(v.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div></div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" aria-label="Tambah ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div>`;}).join('')}</div>`;
+ }).join('');
+ const lines=getSalesOrderLines(place),qtyTotal=lines.reduce((sum,x)=>sum+(Number(x.qty)||0),0),priceTotal=lines.reduce((sum,x)=>sum+(Number(x.subtotal)||0),0);
+ $('salesMenuContent').innerHTML=html+`<div class="card">${menuCards||'<p class="muted">Belum ada menu di tempat ini.</p>'}</div><div class="card"><div class="row spread"><b>Jumlah pesanan</b><b>${qtyTotal} item</b></div><div class="row spread" style="margin-top:8px"><b>Total harga</b><b>${formatRupiah(priceTotal)}</b></div><button class="primary" id="sendCurrentSalesOrderButton" style="width:100%;margin-top:14px" onclick="sendCurrentPlaceOrder()" ${qtyTotal?'':'disabled'}>Kirim Pesanan</button><div id="currentSalesOrderStatus" class="muted" style="margin-top:9px"></div></div>`;
 }
-function changeSalesQty(key,delta){
- salesQuantities[key]=Math.max(0,Number(salesQuantities[key]||0)+delta);
- // Perbarui isi menu langsung tanpa memuat ulang halaman atau menampilkan layar loading.
- if(currentSalesPlace)renderSalesMenu(currentSalesPlace);
+
+function openMenuImageLightbox(src,alt='Gambar menu'){
+ const overlay=document.getElementById('menuImageLightbox');const image=document.getElementById('menuImageLightboxImage');if(!overlay||!image||!src)return;image.src=src;image.alt=alt||'Gambar menu';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
 }
-async function sendOrderSummaryToAccount(accountCode,summary){
- const code=String(accountCode||'').trim().toUpperCase();
- const recipient=remoteUsers.find(u=>String(u.id||'').trim().toUpperCase()===code);
- if(!recipient||!recipient.authId)throw new Error('UUID akun penerima '+code+' belum ditemukan di direktori Supabase.');
- const {data:conversationData,error:conversationError}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{
-  p_recipient_id:recipient.authId
- });
- if(conversationError)throw conversationError;
- const conversationId=typeof conversationData==='string'?conversationData:(conversationData?.id||conversationData?.conversation_id||'');
- if(!conversationId)throw new Error('Supabase tidak mengembalikan UUID percakapan untuk '+code+'.');
- const {error:messageError}=await supabaseClient.from('cs_messages').insert({
-  conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'
- });
- if(messageError)throw messageError;
- return recipient;
+function closeMenuImageLightbox(){
+ const overlay=document.getElementById('menuImageLightbox');const image=document.getElementById('menuImageLightboxImage');if(!overlay)return;overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');if(image){image.removeAttribute('src');image.alt='';}document.body.style.overflow='';
 }
-async function sendSalesOrder(){
- const place=currentSalesPlace;
- const orderLines=getSalesOrderLines(place);
- if(!place||!orderLines.length){alert('Pilih minimal satu menu sebelum mengirim pesanan.');return;}
- if(!currentChat||String(currentChat).startsWith('group:')){alert('Pesanan hanya dapat dikirim melalui chat pribadi penjual.');return;}
- if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){
-  alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return;
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMenuImageLightbox();});
+
+function buildOrderHistoryText({customerName,customerId,placeName,lines,total,title='PESANAN BARU'}){
+ const rows=(lines||[]).map((x,i)=>{
+  const menuName=x.name||x.menuName||'Menu';
+  const variant=x.variant||'';
+  const qty=Number(x.qty)||0;
+  const unitPrice=Number(x.price)||0;
+  const subtotal=Number.isFinite(Number(x.subtotal))?Number(x.subtotal):unitPrice*qty;
+  return `${i+1}. ${menuName}${variant?' - '+variant:''}  ${qty}×  ${formatRupiah(subtotal)}`;
+ });
+ return [title,`Nama pemesan: ${String(customerName||'Pelanggan').trim()}`,`ID pelanggan: ${customerId||'-'}`,`Tempat pemesanan: ${placeName||'Tempat usaha'}`,'',...rows,'',`Total pesanan: ${formatRupiah(Number(total)||0)}`].join('\n');
+}
+async function sendSelectedMenuOrder(menuId,variantIndex=-1){
+ const place=currentSalesPlace;if(!place)return;
+ const menu=(place.menus||[]).find(m=>String(m.id)===String(menuId));if(!menu){alert('Menu tidak ditemukan. Muat ulang daftar tempat jualan.');return;}
+ let variant='',price=Number(menu.price)||0;
+ if(menu.type!=='none'){
+  const v=(menu.variants||[])[Number(variantIndex)];if(!v){alert('Varian menu tidak ditemukan.');return;}
+  variant=String(v.name||'');price=Number(menu.type==='same'?(menu.price??v.price):v.price)||0;
  }
- const total=orderLines.reduce((sum,line)=>sum+line.subtotal,0);
- const friend=getCurrentChatFriend();
- const customerName=String(profile.name||'Pelanggan').trim();
- const summary=[
-  `Pesanan dari: ${customerName}`,
-  `Tempat belanja: ${place.name}`,
-  '',
-  'Pesanan:',
-  '',
-  ...orderLines.flatMap((line,i)=>[
-   `${i+1}. ${line.name}${line.variant?' — '+line.variant:''}`,
-   `   Jumlah: ${line.qty}`,
-   `   Harga: ${formatRupiah(line.subtotal)}`,
-   ''
-  ]),
-  `Total: ${formatRupiah(total)}`
- ].join('\n');
- const button=$('salesMenuContent').querySelector('button.primary');
- const status=$('salesOrderStatus');
- if(button)button.disabled=true;
- if(status)status.textContent='Mengirim pesanan ke pemilik usaha...';
+ if(isInviteOnlyAccount()&&String(selectedSalesOwnerCode||'').toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat memesan dari pengundang.');return;}
+ const buttons=[...document.querySelectorAll('#salesMenuContent button.primary')];buttons.forEach(b=>b.disabled=true);
+ const status=document.createElement('div');status.className='card muted';status.textContent='Mengirim pesanan ke pemilik akun...';$('salesMenuContent').appendChild(status);
+ const total=price;
+ const text=buildOrderHistoryText({customerName:profile.name,customerId:CURRENT_USER_ID,placeName:place.name,lines:[{name:menu.name,variant,qty:1,price,subtotal:total}],total,title:'PESANAN BARU'});
  try{
-  await getVerifiedChatSession();
-  await refreshRemoteDirectories();
-  const ownerCode=String(selectedSalesOwnerCode||friend?.id||'').trim().toUpperCase();
-  if(!ownerCode)throw new Error('ID akun pemilik usaha tidak ditemukan.');
-  // Kirim ke pemilik usaha melalui percakapan yang sedang dibuka.
-  const {conversationId}=await getOrCreateDirectConversation(currentChat);
-  const {data,error}=await supabaseClient.from('cs_messages').insert({
-   conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'
-  }).select('id,conversation_id,sender_id,body,message_type,created_at').single();
-  if(error)throw error;
-  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
-  if(data&&!arr.some(m=>m.id===data.id))arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
-  saveStore('cs_messages',messagesByFriend);
-  // Kirim ringkasan yang sama ke penerima tambahan, jika sudah diatur.
-  const receiverCode=String(place.receiver_account_code||'').trim().toUpperCase();
-  let receiverSent=false;
-  if(receiverCode&&receiverCode!==ownerCode&&receiverCode!==String(CURRENT_USER_ID).trim().toUpperCase()){
-   await sendOrderSummaryToAccount(receiverCode,summary);
-   receiverSent=true;
-  }
-  pageHistory=pageHistory.filter(p=>p.id!=='salesPlaces'&&p.id!=='salesMenu');
-  currentPageId='chatList';
-  $('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');
-  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';
-  renderMessages();
-  await refreshRemoteMessages(currentChat,true);
-  alert(receiverSent
-   ?'Pesanan berhasil dikirim ke '+(friend?.name||'pemilik usaha')+' dan akun penerima tambahan '+receiverCode+'.'
-   :'Pesanan berhasil dikirim ke '+(friend?.name||'pemilik usaha')+'.');
- }catch(e){
-  console.error('Pesanan gagal dikirim:',e);
-  if(status)status.textContent='Pesanan belum terkirim: '+(e?.message||String(e));
-  alert('Pesanan belum terkirim. '+(e?.message||String(e)));
-  if(button)button.disabled=false;
- }
+  await getVerifiedChatSession();await refreshRemoteDirectories();
+  const ownerCode=String(selectedSalesOwnerCode||'').trim().toUpperCase();if(!ownerCode)throw new Error('ID pemilik usaha tidak ditemukan.');
+  await sendOrderSummaryToAccount(ownerCode,text);
+  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
+  alert('Pesanan berhasil dikirim kepada pemilik akun.');
+  if(currentSalesGroupId){returnToGroupChat();return;}
+  if(isInviteOnlyAccount()){returnToInviterChat();return;}
+  if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}
+  else{goBack();}
+ }catch(e){console.error('Pesanan gagal dikirim:',e);status.textContent='Pesanan belum terkirim: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Silakan coba lagi. '+(e?.message||String(e)));buttons.forEach(b=>b.disabled=false);}
 }
+function changeSalesQty(key,delta){salesQuantities[key]=Math.max(0,Number(salesQuantities[key]||0)+delta);if(currentSalesPlace)renderSalesMenu(currentSalesPlace);}
+async function sendCurrentPlaceOrder(){
+ const place=currentSalesPlace;if(!place)return;
+ const lines=getSalesOrderLines(place);if(!lines.length){alert('Pilih minimal satu menu sebelum mengirim pesanan.');return;}
+ if(isInviteOnlyAccount()&&String(selectedSalesOwnerCode||'').toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat memesan dari pengundang.');return;}
+ const button=$('sendCurrentSalesOrderButton');const status=$('currentSalesOrderStatus');if(button)button.disabled=true;if(status)status.textContent='Mengirim pesanan ke pemilik akun...';
+ const total=lines.reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||0),0);
+ const text=buildOrderHistoryText({customerName:profile.name,customerId:CURRENT_USER_ID,placeName:place.name,lines:lines.map(x=>({...x,subtotal:Number(x.price)*Number(x.qty)})),total,title:'PESANAN BARU'});
+ try{
+  await getVerifiedChatSession();await refreshRemoteDirectories();
+  const ownerCode=String(selectedSalesOwnerCode||'').trim().toUpperCase();if(!ownerCode)throw new Error('ID pemilik usaha tidak ditemukan.');
+  await sendOrderSummaryToAccount(ownerCode,text);
+  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
+  salesQuantities={};alert('Pesanan berhasil dikirim kepada pemilik akun.');
+  if(currentSalesGroupId){returnToGroupChat();return;}
+  if(isInviteOnlyAccount()){returnToInviterChat();return;}
+  if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}
+  else{goBack();}
+ }catch(e){console.error('Pesanan gagal dikirim:',e);if(status)status.textContent='Pesanan belum terkirim. Pilihan menu tetap ada: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Silakan coba lagi. '+(e?.message||String(e)));if(button)button.disabled=false;}
+}
+function returnToSalesPlaces(){if(currentSalesGroupId)return returnToGroupSalesPlaces();refreshSalesPlaces().catch(e=>{const host=$('salesPlacesContent');if(host)host.innerHTML='<div class="card">Daftar tempat jualan gagal dimuat: '+escapeHTML(e.message||String(e))+'</div>';});}
+function openSalesCart(){openPage('salesCart','KERANJANG PESANAN');renderSalesCart();}
+function renderSalesCart(){
+ const host=$('salesCartContent');if(!host)return;const groups={};salesCart.forEach((x,i)=>{(groups[x.placeId]||(groups[x.placeId]={name:x.placeName,items:[]})).items.push({...x,index:i});});
+ let html=`<div class="card"><button class="soft" onclick="returnToSalesPlaces()">← Kembali ke tempat jualan</button><h3>Ringkasan Keranjang</h3><div class="muted">Menu dikelompokkan berdasarkan tempat jualan. Pesanan belum dikirim.</div></div>`;
+ html+=Object.values(groups).map(g=>`<div class="card"><b>${escapeHTML(g.name)}</b>${g.items.map(x=>`<div class="shopping-menu-row"><div class="row" style="align-items:flex-start;gap:10px">${x.image_url?`<img class="sales-cart-thumb" src="${escapeHTML(x.image_url)}" alt="${escapeHTML(x.menuName)}">`:''}<div style="min-width:0;flex:1"><b>${escapeHTML(x.menuName)}${x.variant?' · '+escapeHTML(x.variant):''}</b><div class="muted">${formatRupiah(x.price)} × ${x.qty}</div><b>${formatRupiah(x.price*x.qty)}</b><div class="row" style="margin-top:7px"><button class="soft" onclick="changeCartQty(${x.index},-1)">−</button><b>${x.qty}</b><button class="soft" onclick="changeCartQty(${x.index},1)">+</button><button class="soft" onclick="removeCartItem(${x.index})">Hapus</button></div></div></div></div>`).join('')}</div>`).join('')||'<div class="card muted">Keranjang masih kosong. Pilih menu dari tempat jualan terlebih dahulu.</div>';
+ html+=`<div class="card"><div class="row spread"><b>Total seluruh pesanan</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:12px" onclick="sendSalesOrder()" ${salesCart.length?'':'disabled'}>Kirim Seluruh Pesanan</button><div id="salesCartStatus" class="muted" style="margin-top:9px"></div></div>`;host.innerHTML=html;
+}
+function changeCartQty(index,delta){if(!salesCart[index])return;salesCart[index].qty=Math.max(0,Number(salesCart[index].qty||0)+delta);if(!salesCart[index].qty)salesCart.splice(index,1);saveSalesCart();renderSalesCart();}
+function removeCartItem(index){if(!salesCart[index])return;salesCart.splice(index,1);saveSalesCart();renderSalesCart();}
+async function sendOrderSummaryToAccount(accountCode,summary){const code=String(accountCode||'').trim().toUpperCase();const recipient=remoteUsers.find(u=>String(u.id||'').trim().toUpperCase()===code);if(!recipient||!recipient.authId)throw new Error('UUID akun penerima '+code+' belum ditemukan di direktori Supabase.');const {data:conversationData,error:conversationError}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{p_recipient_id:recipient.authId});if(conversationError)throw conversationError;const conversationId=typeof conversationData==='string'?conversationData:(conversationData?.id||conversationData?.conversation_id||'');if(!conversationId)throw new Error('Supabase tidak mengembalikan UUID percakapan untuk '+code+'.');const {error:messageError}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'});if(messageError)throw messageError;return recipient;}
+async function sendSalesOrder(){
+ if(!salesCart.length){alert('Keranjang masih kosong.');return;}if(isInviteOnlyAccount()&&String(selectedSalesOwnerCode).toUpperCase()!==restrictedInviterCode()){alert('Akun undangan hanya dapat memesan dari pengundang.');return;}
+ const total=salesCartTotal();const customerName=String(profile.name||'Pelanggan').trim();const grouped={};salesCart.forEach(x=>{(grouped[x.placeId]||(grouped[x.placeId]={name:x.placeName,lines:[]})).lines.push(x);});
+ const combinedLines=salesCart.map(x=>({name:x.menuName,variant:x.variant||'',qty:x.qty,price:x.price,subtotal:Number(x.price)*Number(x.qty),placeName:x.placeName}));const lines=['PESANAN GABUNGAN',`Nama pemesan: ${customerName}`,`ID pelanggan: ${CURRENT_USER_ID||'-'}`,'',...combinedLines.map((x,i)=>`${i+1}. ${x.name}${x.variant?' - '+x.variant:''} (${x.placeName})  ${x.qty}×  ${formatRupiah(x.subtotal)}`),'',`Total pesanan: ${formatRupiah(total)}`].join('\n');
+ const button=document.querySelector('#salesCartContent button.primary');const status=$('salesCartStatus');if(button)button.disabled=true;if(status)status.textContent='Mengirim seluruh pesanan kepada pemilik akun...';
+ try{await getVerifiedChatSession();await refreshRemoteDirectories();const ownerCode=String(selectedSalesOwnerCode||salesCart[0]?.ownerCode||'').trim().toUpperCase();if(!ownerCode)throw new Error('ID pemilik usaha tidak ditemukan.');await sendOrderSummaryToAccount(ownerCode,lines);
+  const extraReceivers=[...new Set(salesCart.map(x=>String(x.receiver_account_code||'').trim().toUpperCase()).filter(c=>c&&c!==ownerCode&&c!==String(CURRENT_USER_ID).toUpperCase()))];for(const receiver of extraReceivers){const receiverLines=salesCart.filter(x=>String(x.receiver_account_code||'').trim().toUpperCase()===receiver);const text=[lines,'','Salinan untuk penerima tambahan: '+receiver,...receiverLines.map(x=>`${x.placeName}: ${x.menuName}${x.variant?' ('+x.variant+')':''} × ${x.qty} — ${formatRupiah(x.price*x.qty)}`)].join('\n');await sendOrderSummaryToAccount(receiver,text);}
+  salesCart=[];saveSalesCart();alert('Seluruh pesanan berhasil dikirim kepada pemilik akun.');if(currentSalesGroupId)returnToGroupChat();else if(isInviteOnlyAccount())returnToInviterChat();else if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}else{await refreshSalesPlaces();}
+ }catch(e){console.error('Pesanan gabungan gagal dikirim:',e);if(status)status.textContent='Pesanan belum terkirim. Keranjang tetap tersimpan: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Isi keranjang tetap disimpan. '+(e?.message||String(e)));if(button)button.disabled=false;}
+}
+
 function leaveChat(){
+ const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display='';
  if(isInviteOnlyAccount()){const target=restrictedInviterCode();if(target)openInviterChat(target);applyInviteOnlyInterface();return;}
  if(activeChatRealtimeChannel&&supabaseClient){
   try{supabaseClient.removeChannel(activeChatRealtimeChannel)}catch(e){}
@@ -2504,6 +2572,39 @@ function subscribeToRemoteMessages(chatId,conversationId){
   .subscribe();
 }
 
+function assignGroupOrder(messageId,userId){
+ const arr=messagesByFriend[currentChat]||[];const message=arr.find(m=>String(m.id)===String(messageId));if(!message||!message.orderData)return;
+ message.orderData.assignedTo=userId||'';saveStore('cs_messages',messagesByFriend);renderMessages();
+ const u=allKnownUsers().find(x=>x.id===userId);if(u)alert('Pesanan ditugaskan kepada '+u.name+'.');
+}
+async function shareOrderMessage(messageId){
+ const arr=messagesByFriend[currentChat]||[];
+ const message=arr.find(m=>String(m.id)===String(messageId));
+ const text=String(message?.text||message?.body||'').trim();
+ if(!text){alert('Rincian pesanan tidak ditemukan.');return;}
+ try{
+  if(typeof navigator!=='undefined'&&typeof navigator.share==='function'){
+   await navigator.share({title:'Rincian Pesanan Chat Saya',text});
+   return;
+  }
+ }catch(e){
+  if(e&&e.name==='AbortError')return;
+  console.warn('Menu berbagi perangkat tidak tersedia:',e);
+ }
+ try{
+  if(typeof navigator!=='undefined'&&navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+   await navigator.clipboard.writeText(text);
+   const waUrl='https://wa.me/?text='+encodeURIComponent(text);
+   if(confirm('Rincian pesanan sudah disalin. Tekan OK untuk membuka WhatsApp, atau Batal untuk membagikannya melalui aplikasi lain secara manual.'))window.open(waUrl,'_blank','noopener');
+   else alert('Rincian pesanan sudah disalin. Tempelkan ke aplikasi yang ingin digunakan.');
+   return;
+  }
+ }catch(e){console.warn('Gagal menyalin rincian pesanan:',e);}
+ const waUrl='https://wa.me/?text='+encodeURIComponent(text);
+ if(confirm('Menu berbagi tidak tersedia di perangkat ini. Buka WhatsApp untuk membagikan pesanan?'))window.open(waUrl,'_blank','noopener');
+ else alert('Silakan salin rincian pesanan secara manual dari pesan chat.');
+}
+
 function renderMessages(){
  const messagesEl=$('messages');
  // Simpan elemen foto yang sudah berhasil dimuat agar tidak berkedip/memuat ulang
@@ -2537,7 +2638,12 @@ function renderMessages(){
    const lat=Number(loc.latitude),lon=Number(loc.longitude),live=m.messageType==='live_location';
    content=`<div class="location-card" ${live&&loc.share_id?`data-share-id="${escapeHTML(loc.share_id)}"`:''}><div class="location-symbol">📍</div><div class="location-info"><b>${live?'Lokasi langsung':'Lokasi saat ini'}</b><div class="muted" data-location-coords>${Number.isFinite(lat)&&Number.isFinite(lon)?lat.toFixed(5)+', '+lon.toFixed(5):'Koordinat tidak tersedia'}</div>${live?`<div class="muted" data-live-status>${escapeHTML(loc.status==='stopped'?'Berbagi lokasi berakhir':'Lokasi terakhir dibagikan')}</div>`:''}<button data-location-map onclick="openMapLocation(${Number.isFinite(lat)?lat:'null'},${Number.isFinite(lon)?lon:'null'})">Lihat Lokasi</button>${live&&m.mine&&loc.share_id&&loc.status!=='stopped'?`<button data-stop-share style="background:#b93838;margin-left:4px" onclick="stopLiveLocationSharing('${escapeHTML(loc.share_id)}')">Berhenti Berbagi</button>`:''}</div></div>`;
   }else content=escapeHTML(m.text||m.body||'');
-  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${content}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
+  let orderAssignment='';
+  if(currentChat.startsWith('group:')&&m.orderData){const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(currentChat).slice(6));const users=allKnownUsers().filter(u=>(g?.members||[]).includes(u.id));orderAssignment=`<div style="margin-top:10px;padding-top:9px;border-top:1px solid #dce6f2"><b style="font-size:12px">Yang melayani pesanan</b><select style="width:100%;margin-top:6px;padding:9px;border:1px solid #dce6f2;border-radius:9px;background:#fff" onchange="assignGroupOrder('${escapeHTML(m.id)}',this.value)"><option value="">Pilih anggota grup</option>${users.map(u=>`<option value="${escapeHTML(u.id)}" ${m.orderData.assignedTo===u.id?'selected':''}>${escapeHTML(u.name)}</option>`).join('')}</select></div>`;}
+  const orderText=String(m.text||m.body||'');
+  const isSalesOrder=/^\s*(PESANAN BARU|PESANAN GABUNGAN)\b/i.test(orderText);
+  const shareOrderButton=(isSalesOrder&&!m.mine)?`<button type="button" class="soft" style="display:block;width:100%;margin-top:10px;border:1px solid #cbdced;background:#f4f8ff;color:#174a83" onclick="shareOrderMessage('${escapeHTML(m.id)}')">↗ Bagikan Pesanan</button>`:'';
+  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${content}${orderAssignment}${shareOrderButton}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
  }).join('');
  // Pakai kembali node foto yang sudah tampil agar gambar lama tetap stabil.
  if(messagesEl&&previousLoadedImages.size){messagesEl.querySelectorAll('.chat-image-wrap[data-message-id]').forEach(newWrap=>{
@@ -2603,42 +2709,24 @@ async function sendMessage(){
  const v=input.value.trim();
  if(!v||!currentChat)return;
  if(String(currentChat).startsWith('group:')){
-  alert('Pengiriman chat grup ke Supabase belum diaktifkan. Chat pribadi dapat diuji terlebih dahulu.');
-  return;
+  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
+  arr.push({id:'local_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),text:v,mine:true,author:profile.name||'Saya',createdAt:new Date().toISOString(),messageType:'text'});
+  saveStore('cs_messages',messagesByFriend);input.value='';resizeInput(input);renderMessages();return;
  }
  if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){
-  alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');
-  return;
+  alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return;
  }
- const sendButton=document.querySelector('.send');
- if(sendButton)sendButton.disabled=true;
+ const sendButton=document.querySelector('.send');if(sendButton)sendButton.disabled=true;
  try{
   await getVerifiedChatSession();
   const {conversationId}=await getOrCreateDirectConversation(currentChat);
-  const {data,error}=await supabaseClient.from('cs_messages').insert({
-   conversation_id:conversationId,
-   sender_id:supabaseAuthUser.id,
-   body:v,
-   message_type:'text'
-  }).select('id,conversation_id,sender_id,body,message_type,created_at').single();
+  const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:v,message_type:'text'}).select('id,conversation_id,sender_id,body,message_type,created_at').single();
   if(error)throw error;
-  input.value='';
-  resizeInput(input);
-  if(data){
-   const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
-   if(!arr.some(m=>m.id===data.id)){
-    arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
-   }
-   saveStore('cs_messages',messagesByFriend);
-   renderMessages();
-  }
+  input.value='';resizeInput(input);
+  if(data){const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);if(!arr.some(m=>m.id===data.id))arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});saveStore('cs_messages',messagesByFriend);renderMessages();}
   await refreshRemoteMessages(currentChat,true);
- }catch(e){
-  console.error('Pesan gagal dikirim ke Supabase:',e);
-  alert('Pesan belum terkirim. '+(e?.message||String(e))+'\nPeriksa sesi Supabase, keanggotaan percakapan, dan kebijakan RLS.');
- }finally{
-  if(sendButton)sendButton.disabled=false;
- }
+ }catch(e){console.error('Pesan gagal dikirim ke Supabase:',e);alert('Pesan belum terkirim. '+(e?.message||String(e))+'\nPeriksa sesi Supabase, keanggotaan percakapan, dan kebijakan RLS.');}
+ finally{if(sendButton)sendButton.disabled=false;}
 }
 // === Fitur tambahan: foto, lokasi, dan link undangan chat ===
 let selectedPhotoFile=null, selectedPhotoObjectUrl='';
@@ -2761,10 +2849,16 @@ async function openInviterChat(code){
 async function copyChatInviteLink(){
  if(isInviteOnlyAccount()){alert('Akun undangan tidak dapat membuat atau membagikan link undangan.');return;}
  if(!CURRENT_USER_ID){alert('ID akun belum tersedia.');return;}
- const base=window.location.origin+window.location.pathname;const link=base+'?invite='+encodeURIComponent(String(CURRENT_USER_ID).toUpperCase());
- try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);}else{const ta=document.createElement('textarea');ta.value=link;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');}
-  $('inviteLinkStatus').textContent='Link berhasil disalin: '+link;alert('Link Chat berhasil disalin. Bagikan kepada orang yang ingin kamu ajak chat.');
- }catch(e){$('inviteLinkStatus').textContent='Salin link secara manual: '+link;alert('Link belum dapat disalin otomatis. Salin link berikut secara manual:\n'+link);}
+ // Link ini hanya membawa parameter invite; link utama GitHub tetap membuka aplikasi lengkap.
+ // Parameter invite mengarahkan pendaftar baru ke chat dengan pemilik link.
+ const base=window.location.origin+window.location.pathname;
+ const link=base+'?invite='+encodeURIComponent(String(CURRENT_USER_ID).trim().toUpperCase());
+ try{
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);}
+  else{const ta=document.createElement('textarea');ta.value=link;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');}
+  $('inviteLinkStatus').textContent='Link khusus chat berhasil disalin: '+link;
+  alert('Link khusus chat berhasil disalin. Pendaftar baru akan diarahkan ke percakapan dengan akun kamu.');
+ }catch(e){$('inviteLinkStatus').textContent='Salin link ini secara manual: '+link;alert('Link belum dapat disalin otomatis. Salin link berikut secara manual:\n'+link);}
 }
 function handleEnter(e){
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}
@@ -2835,5 +2929,6 @@ renderChatList();
  };
 })();
 </script>
+<div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
-                                    </html>
+ </html>
