@@ -99,6 +99,7 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .sales-menu-details{min-width:0;flex:1}
 .sales-menu-name{font-weight:600;overflow-wrap:anywhere}
 .sales-variant-line{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #edf1f6}
+.sold-out-row{background:#e5e7eb!important;color:#737b86!important;filter:grayscale(1);opacity:.78;border-radius:8px;padding:9px!important}.sold-out-row .sales-variant-price,.sold-out-row .muted{color:#737b86!important}.sold-out-label{display:inline-block;font-size:11px;font-weight:700;color:#5f6670;background:#d1d5db;border-radius:6px;padding:3px 7px;margin-top:5px}
 .sales-variant-info{min-width:0;flex:1;overflow-wrap:anywhere}
 .sales-variant-price{font-size:12px;color:#66778b;margin-top:3px}
 .sales-menu-row-main{display:flex;align-items:center;gap:8px;min-width:0}
@@ -891,11 +892,11 @@ const inviteAccountCode=String(currentUrlParams.get('invite')||'').trim().toUppe
 function inviteOnlyKey(accountId){return 'cs_invite_only_'+String(accountId||'').trim().toUpperCase();}
 function inviteTargetKey(accountId){return 'cs_invite_target_'+String(accountId||'').trim().toUpperCase();}
 function isInviteOnlyAccount(){
- // Jika halaman dibuka melalui link undangan, batasi tampilan selama link undangan itu aktif,
- // termasuk bila browser sudah memiliki akun yang terdaftar. Akun pengundang sendiri tidak dibatasi.
+ // Pembatasan hanya aktif saat halaman dibuka melalui URL khusus ?invite=....
+ // Jika pengguna membuka URL utama GitHub tanpa parameter invite, aplikasi kembali tampil lengkap.
  const current=String(CURRENT_USER_ID||'').trim().toUpperCase();
  const inviter=String(inviteAccountCode||'').trim().toUpperCase();
- return !!current && (localStorage.getItem(inviteOnlyKey(CURRENT_USER_ID))==='true' || (!!inviter && current!==inviter));
+ return !!current && !!inviter && current!==inviter;
 }
 function restrictedInviterCode(){return String((CURRENT_USER_ID&&localStorage.getItem(inviteTargetKey(CURRENT_USER_ID)))||inviteAccountCode||'').trim().toUpperCase();}
 function applyInviteOnlyInterface(){
@@ -1965,7 +1966,7 @@ function renderBusinessManagePage(){
  host.innerHTML=`<div class="card"><div class="row" style="gap:10px"><button class="soft" onclick="goBack()">← Kembali</button><div style="min-width:0;flex:1"><div class="muted">Mengelola usaha</div><h3 style="margin:4px 0 0;overflow-wrap:anywhere">${escapeHTML(place.name||'Usaha')}</h3></div></div></div>
  <div class="row spread" style="margin:0 0 12px;gap:8px"><b>Menu dan Varian</b><button class="primary" onclick="showShoppingMenuForm('${escapeHTML(place.id)}')">＋ Tambah Menu</button></div>
  ${menus.map(menu=>`<div class="card">${menu.image_url?`<img class="shopping-product-image" src="${escapeHTML(menu.image_url)}" alt="${escapeHTML(menu.name||'Gambar menu')}" loading="lazy">`:''}<div class="row spread" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="soft" onclick="editShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Edit Menu</button><button class="soft" onclick="deleteShoppingMenu('${escapeHTML(place.id)}','${escapeHTML(menu.id)}')">Hapus Menu</button></div></div>
- ${menu.type==='none'?`<div style="margin-top:10px">Harga: <b>${formatRupiah(menu.price)}</b></div>`:(menu.variants||[]).map((v,i)=>`<div class="shopping-menu-row" style="margin-top:9px"><div class="row spread" style="gap:8px"><div style="min-width:0;flex:1"><div>${escapeHTML(v.name||'Varian')}</div><b>${formatRupiah(menu.type==='same'?(menu.price??v.price):v.price)}</b></div><button class="soft" onclick="deleteShoppingVariant('${escapeHTML(place.id)}','${escapeHTML(menu.id)}',${i})">Hapus Varian</button></div></div>`).join('')||'<div class="muted" style="margin-top:10px">Belum ada varian.</div>'}
+ ${menu.type==='none'?`<div style="margin-top:10px">Harga: <b>${formatRupiah(menu.price)}</b></div><div class="row spread" style="margin-top:9px;gap:8px"><span class="muted">${menu.sold_out?'SEDANG HABIS':'Tersedia'}</span><button class="soft" onclick="toggleShoppingAvailability('${escapeHTML(place.id)}','${escapeHTML(menu.id)}','menu')">Habis</button></div>`:(menu.variants||[]).map((v,i)=>`<div class="shopping-menu-row ${v.sold_out?'sold-out-row':''}" style="margin-top:9px"><div class="row spread" style="gap:8px"><div style="min-width:0;flex:1"><div>${escapeHTML(v.name||'Varian')}</div><b>${formatRupiah(menu.type==='same'?(menu.price??v.price):v.price)}</b><div class="muted" style="font-size:11px;margin-top:4px">${v.sold_out?'SEDANG HABIS':'Tersedia'}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="soft" onclick="toggleShoppingAvailability('${escapeHTML(place.id)}','${escapeHTML(menu.id)}','variant',${i})">Habis</button><button class="soft" onclick="deleteShoppingVariant('${escapeHTML(place.id)}','${escapeHTML(menu.id)}',${i})">Hapus Varian</button></div></div></div>`).join('')||'<div class="muted" style="margin-top:10px">Belum ada varian.</div>'}
  </div>`).join('')||'<div class="card muted">Usaha ini belum memiliki menu. Tekan “Tambah Menu” untuk mulai menambahkan.</div>'}`;
 }
 let activeManagedPlaceId='';
@@ -2146,6 +2147,8 @@ async function saveShoppingMenu(){
   if(!place)throw new Error('Tempat belanja tidak ditemukan. Muat ulang daftar tempat.');
   const oldMenu=(place.menus||[]).find(m=>String(m.id)===String(menu.id));
   menu.image_url=oldMenu?.image_url||'';
+  menu.sold_out=Boolean(oldMenu?.sold_out);
+  if(oldMenu&&Array.isArray(menu.variants))menu.variants=menu.variants.map(v=>{const oldVariant=(oldMenu.variants||[]).find(ov=>String(ov.name||'')===String(v.name||''));return {...v,sold_out:Boolean(oldVariant?.sold_out)};});
   const imageFile=$('shoppingMenuImage')?.files?.[0];
   if(imageFile)menu.image_url=await uploadShoppingMenuImage(imageFile,placeId,menu.id);
   const menus=[...(place.menus||[])];
@@ -2169,6 +2172,25 @@ async function deleteShoppingMenu(placeId,menuId){
   if(error)throw error;
   await loadMyShoppingPlaces();activeManagedPlaceId=String(placeId);$('menuPlaceSelect').value=String(placeId);renderBusinessManagePage();
  }catch(e){shoppingStatus('shoppingPlaceStatus','Gagal menghapus menu: '+(e?.message||String(e)));}
+}
+async function toggleShoppingAvailability(placeId,menuId,kind='menu',variantIndex=-1){
+ try{
+  await getVerifiedChatSession();
+  const place=myShoppingPlaces.find(p=>String(p.id)===String(placeId));
+  if(!place)throw new Error('Tempat usaha tidak ditemukan. Muat ulang daftar usaha.');
+  const menus=(place.menus||[]).map(m=>{
+   if(String(m.id)!==String(menuId))return m;
+   if(kind==='variant'){
+    const variants=(m.variants||[]).map((v,i)=>i===Number(variantIndex)?{...v,sold_out:!Boolean(v.sold_out)}:v);
+    return {...m,variants};
+   }
+   return {...m,sold_out:!Boolean(m.sold_out)};
+  });
+  const {error}=await supabaseClient.from('cs_shopping_places').update({menus}).eq('id',placeId).eq('owner_id',activeAuthId());
+  if(error)throw error;
+  await loadMyShoppingPlaces();
+  activeManagedPlaceId=String(placeId);$('menuPlaceSelect').value=String(placeId);renderBusinessManagePage();
+ }catch(e){alert('Status menu/varian belum berhasil diubah: '+(e?.message||String(e)));}
 }
 async function deleteShoppingVariant(placeId,menuId,variantIndex){
  const place=myShoppingPlaces.find(p=>String(p.id)===String(placeId));
@@ -2252,7 +2274,7 @@ async function openSalesPlace(placeId){
  catch(e){$('salesMenuContent').innerHTML='<div class="card">'+escapeHTML(e?.message||String(e))+'</div>';}
 }
 function getSalesOrderLines(place){
- const lines=[];(place?.menus||[]).forEach(menu=>{if(menu.type==='none'){const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:'',qty,price:Number(menu.price)||0,subtotal:qty*(Number(menu.price)||0),image_url:menu.image_url||''});}else{(menu.variants||[]).forEach((v,i)=>{const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:v.name||'',qty,price:Number(v.price)||0,subtotal:qty*(Number(v.price)||0),image_url:menu.image_url||''});});}});return lines;
+ const lines=[];(place?.menus||[]).forEach(menu=>{if(menu.type==='none'){if(menu.sold_out)return;const key=menu.id+'::single';const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:'',qty,price:Number(menu.price)||0,subtotal:qty*(Number(menu.price)||0),image_url:menu.image_url||''});}else{(menu.variants||[]).forEach((v,i)=>{if(menu.sold_out||v.sold_out)return;const key=menu.id+'::'+i;const qty=Number(salesQuantities[key]||0);if(qty>0)lines.push({menuId:menu.id,name:menu.name,variant:v.name||'',qty,price:Number(v.price)||0,subtotal:qty*(Number(v.price)||0),image_url:menu.image_url||''});});}});return lines;
 }
 function renderSalesMenu(place){
  currentSalesPlace=place;
@@ -2261,10 +2283,10 @@ function renderSalesMenu(place){
   const img=menu.image_url?`<img class="sales-menu-thumb" src="${escapeHTML(menu.image_url)}" alt="${escapeHTML(menu.name||'Gambar menu')}" loading="lazy" onclick="openMenuImageLightbox(this.src,this.alt)" title="Tekan untuk memperbesar gambar" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMenuImageLightbox(this.src,this.alt)}">`:'';
   if(menu.type==='none'){
    const key=menu.id+'::single',qty=Number(salesQuantities[key]||0),price=Number(menu.price)||0;
-   return `<div class="shopping-menu-row"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-row-main"><div style="flex:1;min-width:0"><div class="sales-menu-name">${escapeHTML(menu.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div></div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" aria-label="Tambah ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div></div></div></div>`;
+   return `<div class="shopping-menu-row ${menu.sold_out?'sold-out-row':''}"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-row-main"><div style="flex:1;min-width:0"><div class="sales-menu-name">${escapeHTML(menu.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div>${menu.sold_out?'<span class="sold-out-label">HABIS</span>':''}</div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)" ${menu.sold_out?'disabled':''}>−</button><b style="min-width:18px;text-align:center">${menu.sold_out?0:qty}</b><button type="button" aria-label="Tambah ${escapeHTML(menu.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)" ${menu.sold_out?'disabled':''}>+</button></div></div></div></div></div>`;
   }
   const vars=menu.variants||[];
-  return `<div class="shopping-menu-row"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-name">${escapeHTML(menu.name)}</div></div></div>${vars.map((v,i)=>{const key=menu.id+'::'+i,qty=Number(salesQuantities[key]||0),price=Number(menu.type==='same'?(menu.price??v.price):v.price)||0;return `<div class="sales-variant-line"><div class="sales-variant-info"><div>${escapeHTML(v.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div></div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)">−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" aria-label="Tambah ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)">+</button></div></div>`;}).join('')}</div>`;
+  return `<div class="shopping-menu-row ${menu.sold_out?'sold-out-row':''}"><div class="sales-menu-line">${img}<div class="sales-menu-details"><div class="sales-menu-name">${escapeHTML(menu.name)}</div>${menu.sold_out?'<span class="sold-out-label">HABIS</span>':''}</div></div>${vars.map((v,i)=>{const key=menu.id+'::'+i,unavailable=Boolean(menu.sold_out||v.sold_out),qty=unavailable?0:Number(salesQuantities[key]||0),price=Number(menu.type==='same'?(menu.price??v.price):v.price)||0;return `<div class="sales-variant-line ${unavailable?'sold-out-row':''}"><div class="sales-variant-info"><div>${escapeHTML(v.name)}</div><div class="sales-variant-price">${formatRupiah(price)} per item</div>${unavailable?'<span class="sold-out-label">HABIS</span>':''}</div><div class="qty-control"><button type="button" aria-label="Kurangi ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',-1)" ${unavailable?'disabled':''}>−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" aria-label="Tambah ${escapeHTML(v.name)}" onclick="changeSalesQty('${escapeHTML(key)}',1)" ${unavailable?'disabled':''}>+</button></div></div>`;}).join('')}</div>`;
  }).join('');
  const lines=getSalesOrderLines(place),qtyTotal=lines.reduce((sum,x)=>sum+(Number(x.qty)||0),0),priceTotal=lines.reduce((sum,x)=>sum+(Number(x.subtotal)||0),0);
  $('salesMenuContent').innerHTML=html+`<div class="card">${menuCards||'<p class="muted">Belum ada menu di tempat ini.</p>'}</div><div class="card"><div class="row spread"><b>Jumlah pesanan</b><b>${qtyTotal} item</b></div><div class="row spread" style="margin-top:8px"><b>Total harga</b><b>${formatRupiah(priceTotal)}</b></div><button class="primary" id="sendCurrentSalesOrderButton" style="width:100%;margin-top:14px" onclick="sendCurrentPlaceOrder()" ${qtyTotal?'':'disabled'}>Kirim Pesanan</button><div id="currentSalesOrderStatus" class="muted" style="margin-top:9px"></div></div>`;
@@ -2314,7 +2336,7 @@ async function sendSelectedMenuOrder(menuId,variantIndex=-1){
   else{goBack();}
  }catch(e){console.error('Pesanan gagal dikirim:',e);status.textContent='Pesanan belum terkirim: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Silakan coba lagi. '+(e?.message||String(e)));buttons.forEach(b=>b.disabled=false);}
 }
-function changeSalesQty(key,delta){salesQuantities[key]=Math.max(0,Number(salesQuantities[key]||0)+delta);if(currentSalesPlace)renderSalesMenu(currentSalesPlace);}
+function changeSalesQty(key,delta){if(currentSalesPlace&&delta>0){const [menuId,variantPart]=String(key).split('::');const menu=(currentSalesPlace.menus||[]).find(m=>String(m.id)===menuId);if(menu?.sold_out)return;if(menu&&variantPart!=='single'&&menu.type!=='none'&&menu.variants?.[Number(variantPart)]?.sold_out)return;}salesQuantities[key]=Math.max(0,Number(salesQuantities[key]||0)+delta);if(currentSalesPlace)renderSalesMenu(currentSalesPlace);}
 async function sendCurrentPlaceOrder(){
  const place=currentSalesPlace;if(!place)return;
  const lines=getSalesOrderLines(place);if(!lines.length){alert('Pilih minimal satu menu sebelum mengirim pesanan.');return;}
@@ -2931,4 +2953,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
- </html>
+       </html>
