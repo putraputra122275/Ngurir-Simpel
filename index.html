@@ -892,13 +892,19 @@ const inviteAccountCode=String(currentUrlParams.get('invite')||'').trim().toUppe
 function inviteOnlyKey(accountId){return 'cs_invite_only_'+String(accountId||'').trim().toUpperCase();}
 function inviteTargetKey(accountId){return 'cs_invite_target_'+String(accountId||'').trim().toUpperCase();}
 function isInviteOnlyAccount(){
- // Pembatasan hanya aktif saat halaman dibuka melalui URL khusus ?invite=....
- // Jika pengguna membuka URL utama GitHub tanpa parameter invite, aplikasi kembali tampil lengkap.
- const current=String(CURRENT_USER_ID||'').trim().toUpperCase();
- const inviter=String(inviteAccountCode||'').trim().toUpperCase();
- return !!current && !!inviter && current!==inviter;
+ // Akun yang benar-benar mendaftar melalui link ?invite= disimpan sebagai akun undangan.
+ // Pembatasan tetap berlaku walaupun URL kemudian dibuka tanpa parameter invite.
+ // Pemilik yang membuka link undangannya sendiri tidak dibatasi.
+ const current=String(CURRENT_USER_ID||profile?.id||'').trim().toUpperCase();
+ const inviter=String((current&&localStorage.getItem(inviteTargetKey(current)))||inviteAccountCode||'').trim().toUpperCase();
+ const persisted=!!current&&localStorage.getItem(inviteOnlyKey(current))==='true'&&!!inviter;
+ const openedFromInvite=!!current&&!!inviteAccountCode&&current!==inviteAccountCode;
+ return persisted||openedFromInvite;
 }
-function restrictedInviterCode(){return String((CURRENT_USER_ID&&localStorage.getItem(inviteTargetKey(CURRENT_USER_ID)))||inviteAccountCode||'').trim().toUpperCase();}
+function restrictedInviterCode(){
+ const current=String(CURRENT_USER_ID||profile?.id||'').trim().toUpperCase();
+ return String((current&&localStorage.getItem(inviteTargetKey(current)))||inviteAccountCode||'').trim().toUpperCase();
+}
 function applyInviteOnlyInterface(){
  const restricted=isInviteOnlyAccount();
  document.body.classList.toggle('invite-only',restricted);
@@ -2953,4 +2959,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
-       </html>
+                                      </html>
