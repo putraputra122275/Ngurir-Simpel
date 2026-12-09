@@ -245,6 +245,11 @@ body.invite-only #bottomNav {
     </div>
     <div class="muted" id="approvalStatus" style="margin-top:10px"></div>
   </div>
+  <button class="setting" onclick="enableChatNotifications()">
+    <span class="setting-icon">🔔</span>
+    <span style="flex:1"><b>Aktifkan Notifikasi Chat</b><div class="muted" id="chatNotificationStatus">Izinkan notifikasi pada perangkat ini.</div></span>
+    <span style="color:#7b8ba0">›</span>
+  </button>
   <button class="setting" onclick="openPage('accounts','LIHAT AKUN YANG SUDAH ADA')">
     <span class="setting-icon">♙</span>
     <span><b>Lihat akun yang sudah ada</b><div class="muted">Pilih akun atau tambahkan akun baru</div></span>
@@ -620,6 +625,45 @@ async function supabaseRequest(table,method='GET',query='',body=null){
  return data;
 }
 function supabaseStatus(message){const el=$('appLinkStatus');if(el)el.textContent=message;}
+// Notifikasi browser saat aplikasi masih berjalan. Push ketika aplikasi ditutup
+// membutuhkan service worker dan layanan push server-side yang dikonfigurasi terpisah.
+function updateChatNotificationStatus(){
+ const el=$('chatNotificationStatus');if(!el)return;
+ if(!('Notification' in window)){el.textContent='Browser/perangkat ini tidak mendukung notifikasi web.';return;}
+ el.textContent=Notification.permission==='granted'?'Notifikasi diizinkan pada perangkat ini.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
+}
+async function enableChatNotifications(){
+ if(!('Notification' in window)){alert('Browser/perangkat ini tidak mendukung notifikasi web.');updateChatNotificationStatus();return;}
+ try{const permission=await Notification.requestPermission();updateChatNotificationStatus();showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan.':'Izin notifikasi belum diaktifkan.');}
+ catch(e){console.warn('Permintaan izin notifikasi gagal:',e);showAppToast('Izin notifikasi tidak dapat diminta dari tampilan ini.');}
+}
+function showIncomingChatNotification(title,body,tag){
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ try{const n=new Notification(title,{body:body||'Kamu menerima pesan baru.',tag:tag||'chat-saya-message',silent:false});n.onclick=()=>{try{window.focus();}catch(e){}n.close();};}
+ catch(e){console.warn('Notifikasi tidak dapat ditampilkan:',e);}
+}
+async function notifyIncomingSupabaseMessage(row){
+ try{
+  if(!row||!supabaseClient)return;
+  const senderId=String(row.sender_id||'');
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const ownId=String(sessionData?.session?.user?.id||'');
+  if(!ownId||!senderId||senderId===ownId)return;
+  const {data:membership,error:membershipError}=await supabaseClient.from('cs_conversation_members').select('conversation_id').eq('conversation_id',String(row.conversation_id||'')).eq('user_id',ownId).maybeSingle();
+  if(membershipError||!membership)return;
+  const [legacy,canonical]=await Promise.all([
+   supabaseClient.from('profiles').select('display_name').eq('id',senderId).maybeSingle(),
+   supabaseClient.from('cs_profiles').select('display_name').eq('id',senderId).maybeSingle()
+  ]);
+  const senderName=String(canonical.data?.display_name||legacy.data?.display_name||'Pesan baru');
+  let body=String(row.body||'').trim();const type=String(row.message_type||'text');
+  if(type==='image')body='📷 Mengirim foto';else if(type==='location'||type==='live_location')body='📍 Mengirim lokasi';else if(!body)body='Kamu menerima pesan baru.';
+  if(document.visibilityState==='visible'&&activeChatConversationId===String(row.conversation_id||''))return;
+  showIncomingChatNotification(senderName,body.slice(0,160),'cs-chat-'+String(row.conversation_id||'message'));
+ }catch(e){console.warn('Pemeriksaan notifikasi pesan masuk gagal:',e?.message||e);}
+}
+
 let supabaseLastSyncError='';
 // Buat sesi Supabase baru pada storage key yang hanya dimiliki akun tambahan ini.
 // Bersihkan HANYA key akun baru sebelum membuat client agar client tidak memuat
@@ -2735,8 +2779,10 @@ function ensureChatInboxRealtime(){
   inboxRealtimeChannel=supabaseClient.channel('cs-chat-inbox-'+String(CURRENT_USER_ID).toLowerCase())
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'cs_messages'},payload=>{
     refreshRemoteChatInbox(true);
-    const conv=String(payload?.new?.conversation_id||'');
+    const row=payload?.new||null;
+    const conv=String(row?.conversation_id||'');
     if(conv&&activeChatConversationId===conv&&currentChat)refreshRemoteMessages(currentChat,true);
+    if(row)notifyIncomingSupabaseMessage(row);
    }).subscribe();
  }catch(e){console.warn('Realtime inbox belum dapat diaktifkan:',e);inboxRealtimeChannel=null;}
 }
@@ -3247,4 +3293,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
-                                                                                             </html>
+     </html>
