@@ -625,22 +625,47 @@ async function supabaseRequest(table,method='GET',query='',body=null){
  return data;
 }
 function supabaseStatus(message){const el=$('appLinkStatus');if(el)el.textContent=message;}
-// Notifikasi browser saat aplikasi masih berjalan. Push ketika aplikasi ditutup
-// membutuhkan service worker dan layanan push server-side yang dikonfigurasi terpisah.
+// Notifikasi browser ketika aplikasi berjalan. Push saat aplikasi ditutup tetap
+// memerlukan layanan push server-side yang dikonfigurasi terpisah.
+let chatNotificationServiceWorkerRegistration=null;
+async function registerChatNotificationServiceWorker(){
+ if(!('serviceWorker' in navigator))return null;
+ if(!window.isSecureContext){throw new Error('Notifikasi memerlukan situs HTTPS atau localhost yang didukung browser.');}
+ try{
+  chatNotificationServiceWorkerRegistration=await navigator.serviceWorker.register('./cs-notification-sw.js');
+  await navigator.serviceWorker.ready;
+  return chatNotificationServiceWorkerRegistration;
+ }catch(e){console.warn('Service Worker notifikasi belum dapat didaftarkan:',e);throw e;}
+}
 function updateChatNotificationStatus(){
  const el=$('chatNotificationStatus');if(!el)return;
- if(!('Notification' in window)){el.textContent='Browser/perangkat ini tidak mendukung notifikasi web.';return;}
- el.textContent=Notification.permission==='granted'?'Notifikasi diizinkan pada perangkat ini.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
+ if(!window.isSecureContext){el.textContent='Buka aplikasi melalui HTTPS di browser yang mendukung notifikasi.';return;}
+ if(!('Notification' in window)){el.textContent='Browser/pratinjau ini tidak mendukung notifikasi web. Coba Google Chrome melalui HTTPS.';return;}
+ el.textContent=Notification.permission==='granted'?'Izin notifikasi aktif pada perangkat ini.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
 }
 async function enableChatNotifications(){
- if(!('Notification' in window)){alert('Browser/perangkat ini tidak mendukung notifikasi web.');updateChatNotificationStatus();return;}
- try{const permission=await Notification.requestPermission();updateChatNotificationStatus();showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan.':'Izin notifikasi belum diaktifkan.');}
- catch(e){console.warn('Permintaan izin notifikasi gagal:',e);showAppToast('Izin notifikasi tidak dapat diminta dari tampilan ini.');}
+ if(!window.isSecureContext){alert('Buka Chat Saya melalui alamat HTTPS di Google Chrome. Pratinjau Acode mungkin tidak mendukung notifikasi.');updateChatNotificationStatus();return;}
+ if(!('Notification' in window)){alert('Browser/pratinjau ini tidak menyediakan API notifikasi. Buka situs HTTPS Chat Saya di Google Chrome.');updateChatNotificationStatus();return;}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission==='granted'&&('serviceWorker' in navigator)){
+   try{await registerChatNotificationServiceWorker();}catch(swError){console.warn('Notifikasi Service Worker belum siap:',swError);}
+  }
+  updateChatNotificationStatus();
+  showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan pada perangkat ini.':'Izin notifikasi belum diaktifkan.');
+ }catch(e){console.warn('Permintaan izin notifikasi gagal:',e);showAppToast('Izin notifikasi tidak dapat diminta dari tampilan ini. Buka di Google Chrome melalui HTTPS.');}
 }
-function showIncomingChatNotification(title,body,tag){
+async function showIncomingChatNotification(title,body,tag){
  if(!('Notification' in window)||Notification.permission!=='granted')return;
- try{const n=new Notification(title,{body:body||'Kamu menerima pesan baru.',tag:tag||'chat-saya-message',silent:false});n.onclick=()=>{try{window.focus();}catch(e){}n.close();};}
- catch(e){console.warn('Notifikasi tidak dapat ditampilkan:',e);}
+ const options={body:body||'Kamu menerima pesan baru.',tag:tag||'chat-saya-message',silent:false};
+ try{
+  if('serviceWorker' in navigator&&window.isSecureContext){
+   const registration=chatNotificationServiceWorkerRegistration||await registerChatNotificationServiceWorker();
+   if(registration){await registration.showNotification(title||'Chat Saya',options);return;}
+  }
+  const n=new Notification(title||'Chat Saya',options);
+  n.onclick=()=>{try{window.focus();}catch(e){}n.close();};
+ }catch(e){console.warn('Notifikasi tidak dapat ditampilkan:',e);}
 }
 async function notifyIncomingSupabaseMessage(row){
  try{
