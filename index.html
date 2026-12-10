@@ -641,7 +641,7 @@ function updateChatNotificationStatus(){
  const el=$('chatNotificationStatus');if(!el)return;
  if(!window.isSecureContext){el.textContent='Buka aplikasi melalui HTTPS di browser yang mendukung notifikasi.';return;}
  if(!('Notification' in window)){el.textContent='Browser/pratinjau ini tidak mendukung notifikasi web. Coba Google Chrome melalui HTTPS.';return;}
- el.textContent=Notification.permission==='granted'?'Izin notifikasi aktif pada perangkat ini.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
+ el.textContent=Notification.permission==='granted'?'Izin notifikasi aktif. Pesan masuk dapat memberi notifikasi saat halaman aktif; notifikasi saat situs benar-benar ditutup memerlukan layanan Push server.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
 }
 async function enableChatNotifications(){
  if(!window.isSecureContext){alert('Buka Chat Saya melalui alamat HTTPS di Google Chrome. Pratinjau Acode mungkin tidak mendukung notifikasi.');updateChatNotificationStatus();return;}
@@ -652,7 +652,7 @@ async function enableChatNotifications(){
    try{await registerChatNotificationServiceWorker();}catch(swError){console.warn('Notifikasi Service Worker belum siap:',swError);}
   }
   updateChatNotificationStatus();
-  showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan pada perangkat ini.':'Izin notifikasi belum diaktifkan.');
+  showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan. Notifikasi saat halaman berjalan siap digunakan; notifikasi saat situs ditutup memerlukan konfigurasi Push server.':'Izin notifikasi belum diaktifkan.');
  }catch(e){console.warn('Permintaan izin notifikasi gagal:',e);showAppToast('Izin notifikasi tidak dapat diminta dari tampilan ini. Buka di Google Chrome melalui HTTPS.');}
 }
 async function showIncomingChatNotification(title,body,tag){
@@ -3262,6 +3262,12 @@ function escapeHTML(s){
 
 setInterval(()=>{if(!$('chatScreen').classList.contains('hidden'))hydrateLiveLocationCards();if(localStorage.getItem('cs_registered')==='true'){refreshRemoteChatInbox(true);ensureChatInboxRealtime();}},15000);
 
+// Pulihkan registrasi Service Worker pada kunjungan berikutnya jika izin sudah diberikan.
+if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator && window.isSecureContext) {
+ registerChatNotificationServiceWorker().catch(e=>console.warn('Service Worker notifikasi belum siap:',e));
+}
+updateChatNotificationStatus();
+
 seedPosts();
 if(localStorage.getItem('cs_registered')!=='true'){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -3318,4 +3324,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
-     </html>
+ </html>
