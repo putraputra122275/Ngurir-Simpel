@@ -1004,11 +1004,11 @@ function applyInviteOnlyInterface(){
  const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
  const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
  // Akun undangan hanya menampilkan layar chat, atau layar katalog usaha yang dibuka dari chat.
- const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
+ const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu','salesCart'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
  const chatHeader=document.querySelector('#chatScreen > header');if(chatHeader&&restricted){chatHeader.style.setProperty('display','none','important');chatHeader.style.setProperty('visibility','hidden','important');chatHeader.style.setProperty('pointer-events','none','important');}else if(chatHeader){chatHeader.style.removeProperty('display');chatHeader.style.removeProperty('visibility');chatHeader.style.removeProperty('pointer-events');} const chatBack=document.querySelector('#chatScreen header .back');if(chatBack&&restricted){chatBack.style.display='none';chatBack.disabled=true;}
  if(restricted){
-  document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu'].includes(page.id))page.classList.remove('active');});
-  if(!['salesPlaces','salesMenu'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
+  document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu','salesCart'].includes(page.id))page.classList.remove('active');});
+  if(!['salesPlaces','salesMenu','salesCart'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
  }
 }
 let isOwnerAccount=!isSharedAppLink && !(readStore('cs_non_owner_account_ids',[]).includes(String(profile.id||'').trim().toUpperCase())) && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
@@ -1351,7 +1351,7 @@ function openPage(id,title,skipHistory=false){
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===navPage));
  $('dropdown').classList.remove('show');
  $('menuWrap').classList.toggle('hidden',
- ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','businessManage','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu'].includes(id));
+ ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','businessManage','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu','salesCart'].includes(id));
  if(id==='privacy')renderPrivacy();
  if(id==='accounts')renderAccounts();
  if(id==='account')renderAccount();
@@ -3337,4 +3337,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
-   </html>
+ </html>
