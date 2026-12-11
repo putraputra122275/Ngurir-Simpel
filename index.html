@@ -2418,7 +2418,7 @@ function salesCartTotal(){return salesCart.reduce((n,x)=>n+(Number(x.price)||0)*
 function renderSalesPlaces(places,ownerName='Pemilik usaha',backButton=''){
  // Pencarian semua jualan ditampilkan paling atas; daftar tempat jualan milik akun berada di bawahnya.
  const cards=(Array.isArray(places)?places:[]).map(p=>`<button class="setting" style="width:100%" onclick="openSalesPlace('${escapeHTML(p.id)}')"><span class="setting-icon">🛍</span><span style="flex:1;min-width:0;text-align:left"><b>${escapeHTML(p.name||'Tempat usaha')}</b><div class="muted">${(p.menus||[]).length} menu</div></span><span>›</span></button>`).join('');
- $('salesPlacesContent').innerHTML=`${backButton}<div class="card"><b>Pencarian semua jualan</b><input id="salesGlobalSearchInput" type="search" placeholder="Cari warung, mitra usaha, jualan, menu, atau varian" autocomplete="off" style="width:100%;padding:12px;border:1px solid #dce6f2;border-radius:10px;margin:10px 0 8px" oninput="renderGlobalSalesSearch(this.value)"><div class="muted">Hasil yang cocok muncul langsung saat kamu mengetik. Kamu bisa memilih menu dari beberapa kedai dan mengirim semuanya melalui keranjang.</div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart()">🛒 Keranjang (<span id="globalSalesCartCount">${salesCartCount()}</span>) · ${formatRupiah(salesCartTotal())}</button></div><div id="globalSalesSearchResults"></div><div class="card"><b>Semua tempat jualan milik ${escapeHTML(ownerName)}</b><div class="muted" style="margin-top:5px">Semua tempat jualan yang tersedia di akun ini tetap tampil di bawah. Tekan salah satu nama untuk melihat menu lengkapnya.</div>${cards||'<div class="muted" style="margin-top:10px">Akun ini belum menambahkan tempat jualan.</div>'}</div>`;
+ $('salesPlacesContent').innerHTML=`${backButton}<div class="card"><b>Pencarian semua jualan</b><input id="salesGlobalSearchInput" type="search" placeholder="Cari warung, mitra usaha, jualan, menu, atau varian" autocomplete="off" style="width:100%;padding:12px;border:1px solid #dce6f2;border-radius:10px;margin:10px 0 8px" oninput="renderGlobalSalesSearch(this.value)"><div class="muted">Hasil yang cocok muncul langsung saat kamu mengetik. Kamu bisa memilih menu dari beberapa kedai dan mengirim semuanya melalui keranjang.</div><button class="primary" style="width:100%;margin-top:10px" onclick="event.preventDefault();event.stopPropagation();openSalesCart()">🛒 Keranjang (<span id="globalSalesCartCount">${salesCartCount()}</span>) · ${formatRupiah(salesCartTotal())}</button></div><div id="globalSalesSearchResults"></div><div class="card"><b>Semua tempat jualan milik ${escapeHTML(ownerName)}</b><div class="muted" style="margin-top:5px">Semua tempat jualan yang tersedia di akun ini tetap tampil di bawah. Tekan salah satu nama untuk melihat menu lengkapnya.</div>${cards||'<div class="muted" style="margin-top:10px">Akun ini belum menambahkan tempat jualan.</div>'}</div>`;
  if(salesSearchLoading){const r=$('globalSalesSearchResults');if(r)r.innerHTML='<div class="card muted">Memuat katalog menu dari para penjual...</div>';}
  loadGlobalSalesCatalog().catch(e=>{const r=$('globalSalesSearchResults');if(r)r.innerHTML='<div class="card muted">Katalog belum dapat dimuat: '+escapeHTML(e?.message||String(e))+'</div>';});
 }
@@ -2469,7 +2469,7 @@ function renderGlobalSalesSearch(query=''){
    return `<div class="sales-variant-line ${v.unavailable?'sold-out-row':''}"><div class="sales-variant-info"><div>${escapeHTML(v.name||menu.name)}</div><div class="sales-variant-price">${formatRupiah(v.price)} per item</div>${v.unavailable?'<span class="sold-out-label">HABIS</span>':''}</div><div class="qty-control"><button type="button" onclick="changeGlobalSalesCart('${escapeHTML(key)}',-1)" ${v.unavailable||!qty?'disabled':''}>−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" onclick="changeGlobalSalesCart('${escapeHTML(key)}',1)" ${v.unavailable?'disabled':''}>+</button></div></div>`;
   }).join('');
   return `<div class="card"><div class="muted" style="font-size:12px">${escapeHTML(place.ownerName)} · ${escapeHTML(place.name||'Tempat usaha')}</div><div class="row" style="align-items:flex-start;gap:10px;margin-top:7px">${img}<div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b>${menu.sold_out?'<div class="sold-out-label">HABIS</div>':''}</div></div>${variantHtml||'<div class="muted">Belum ada varian menu.</div>'}</div>`;
- }).join('')+`<div class="card"><div class="row spread"><b>${salesCartCount()} item di keranjang</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart()" ${salesCart.length?'':'disabled'}>Lihat Keranjang dan Kirim Pesanan</button></div>`;
+ }).join('')+`<div class="card"><div class="row spread"><b>${salesCartCount()} item di keranjang</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:10px" onclick="event.preventDefault();event.stopPropagation();openSalesCart()" ${salesCart.length?'':'disabled'}>Lihat Keranjang dan Kirim Pesanan</button></div>`;
 }
 function salesCartKey(place,menu,variantIndex){return [String(place.ownerCode||''),String(place.id||''),String(menu.id||''),String(variantIndex)].join('::');}
 function changeGlobalSalesCart(key,delta){
@@ -2611,7 +2611,26 @@ async function sendCurrentPlaceOrder(){
  }catch(e){console.error('Pesanan gagal dikirim:',e);if(status)status.textContent='Pesanan belum terkirim. Pilihan menu tetap ada: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Silakan coba lagi. '+(e?.message||String(e)));if(button)button.disabled=false;}
 }
 function returnToSalesPlaces(){if(currentSalesGroupId)return returnToGroupSalesPlaces();refreshSalesPlaces().catch(e=>{const host=$('salesPlacesContent');if(host)host.innerHTML='<div class="card">Daftar tempat jualan gagal dimuat: '+escapeHTML(e.message||String(e))+'</div>';});}
-function openSalesCart(){openPage('salesCart','KERANJANG PESANAN');renderSalesCart();}
+function openSalesCart(){
+ // Buka halaman keranjang secara eksplisit agar tidak tertutup oleh tampilan chat.
+ // openPage tetap dipakai supaya riwayat navigasi dan aturan akun undangan terjaga.
+ openPage('salesCart','KERANJANG PESANAN');
+ $('chatScreen').classList.add('hidden');
+ $('normalHeader').classList.remove('hidden');
+ $('normalMain').classList.remove('hidden');
+ $('bottomNav').classList.remove('hidden');
+ $('bottomNav').style.display='flex';
+ document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
+ $('salesCart').classList.add('active');
+ currentPageId='salesCart';
+ pageTitles.salesCart='KERANJANG PESANAN';
+ $('pageTitle').textContent='KERANJANG PESANAN';
+ document.querySelectorAll('.bottom button').forEach(button=>button.classList.toggle('active',button.dataset.page==='chat'));
+ $('dropdown').classList.remove('show');
+ renderSalesCart();
+ syncBackButton();
+ syncFriendSearchFab();
+}
 function renderSalesCart(){
  const host=$('salesCartContent');if(!host)return;const groups={};salesCart.forEach((x,i)=>{const groupKey=String(x.ownerCode||'')+'::'+String(x.placeId||'');(groups[groupKey]||(groups[groupKey]={name:x.placeName,ownerName:x.ownerName||x.ownerCode||'Penjual',items:[]})).items.push({...x,index:i});});
  let html=`<div class="card"><button class="soft" onclick="returnToSalesPlaces()">← Kembali ke tempat jualan</button><h3>Ringkasan Keranjang</h3><div class="muted">Menu dikelompokkan berdasarkan tempat jualan. Pesanan belum dikirim.</div></div>`;
@@ -3324,4 +3343,4 @@ renderChatList();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
 </body>
- </html>
+                                                                                         </html>
