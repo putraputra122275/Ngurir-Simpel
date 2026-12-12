@@ -52,11 +52,11 @@ body.invite-only .chat-layout{height:100vh!important;height:100dvh!important}
 .chat-profile-details{font-size:13px;color:#687b90;line-height:1.8;overflow-wrap:anywhere}
 .sales-button{background:#e8f1ff;color:#2866b3;padding:9px 11px;border-radius:9px;font-size:12px;flex-shrink:0}
 .messages{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
-.bubble{display:block;width:fit-content;max-width:80%;padding:10px 12px;border-radius:14px;background:white;border:1px solid #e1e9f2;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word}
+.bubble{display:block;position:relative;width:fit-content;max-width:80%;padding:10px 31px 10px 12px;border-radius:14px;background:white;border:1px solid #e1e9f2;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word;touch-action:pan-y;transition:transform .16s ease}
 .bubble.mine{align-self:flex-end;background:#dceaff;border-color:#dceaff}
 .message-time{display:block;text-align:right;font-size:10px;color:#71839a;margin-top:5px}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:10px;background:white;border-top:1px solid #dce6f2;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.reply-preview{display:none;margin:0 10px 0;padding:9px 12px;background:#f1f7ff;border-left:3px solid #367bd0;border-radius:9px;color:#24384d;font-size:13px}.reply-preview.show{display:block}.reply-preview-row{display:flex;align-items:center;gap:8px}.reply-preview-text{flex:1;min-width:0;overflow-wrap:anywhere}.reply-preview button{background:transparent;color:#536779;padding:2px 7px}.message-reply-quote{padding:7px 9px;margin-bottom:8px;border-left:3px solid #397dcc;background:rgba(55,125,204,.09);border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.message-reply-btn{display:block;margin-top:8px;padding:5px 10px;border:1px solid #cbdced;border-radius:16px;background:#f7fbff;color:#315f8f;font-size:12px}
+.reply-preview{display:none;margin:0 10px 0;padding:9px 12px;background:#f1f7ff;border-left:3px solid #367bd0;border-radius:9px;color:#24384d;font-size:13px}.reply-preview.show{display:block}.reply-preview-row{display:flex;align-items:center;gap:8px}.reply-preview-text{flex:1;min-width:0;overflow-wrap:anywhere}.reply-preview button{background:transparent;color:#536779;padding:2px 7px}.message-reply-quote{padding:7px 9px;margin-bottom:8px;border-left:3px solid #397dcc;background:rgba(55,125,204,.09);border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.message-reply-btn{display:none!important}
 .composer textarea{flex:1;min-width:0;max-height:110px;resize:none;border:1px solid #dce6f2;border-radius:20px;padding:11px 14px;outline:none}
 .send{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#3478d4;color:white;font-size:20px}
 input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11px;border:1px solid #dce6f2;border-radius:9px;background:#fff}
@@ -66,7 +66,20 @@ input[type=text],input[type=search],textarea.profile-input{width:100%;padding:11
 .post-image-fallback{display:none;margin-top:12px;padding:14px;border-radius:10px;background:#f4f7fb;color:#8794a5;font-size:14px;text-align:center}
 .post-date{font-size:12px;color:#8794a5;margin-top:4px}
 .comment-item{background:#f4f8ff;padding:10px;border-radius:10px;margin-bottom:8px;overflow-wrap:anywhere}
+.comment-reply-list{margin:8px 0 0 16px;padding-left:10px;border-left:2px solid #d6e5f8}
+.comment-reply-item{background:#fff;padding:9px;border-radius:9px;margin:7px 0}
+.comment-tools{display:flex;align-items:center;gap:14px;margin-top:7px}
+.comment-tools button{padding:0;background:transparent;color:#286bc1;font-size:12px}
+.post-count{font-size:12px;color:#426b9d;min-width:10px;cursor:pointer}
+.post-action-group{display:flex;align-items:center;gap:5px}
+.owner-activity-list{margin-top:10px;padding:10px;background:#f4f8ff;border-radius:10px}
+.owner-activity-person{padding:7px 0;border-bottom:1px solid #e2eaf4;font-size:13px}
+.owner-activity-person:last-child{border-bottom:0}
 .profile-input{resize:vertical}
+.account-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0 8px}
+.account-activity-tabs button{min-width:0;padding:6px 2px;border:1px solid #dce6f2;border-radius:8px;background:#fff;color:#52677f;font-size:11px;font-weight:600;white-space:nowrap}
+.account-activity-tabs button:active{background:#e5f0ff;color:#286bc1;border-color:#b8d3f5}
+.account-activity-tabs button span{display:block;font-size:15px;margin-bottom:1px}
 
 .chat-friend-card{position:relative;display:flex;align-items:center;gap:12px;padding:16px;margin-bottom:12px;background:#fff;border:1px solid #e0e9f3;border-radius:14px}
 .chat-friend-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
@@ -169,6 +182,84 @@ body.invite-only #bottomNav {
 #appToast{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom, 0px));z-index:50000;max-width:520px;margin:0 auto;padding:12px 15px;border-radius:12px;background:#26364b;color:#fff;box-shadow:0 8px 24px #172b4340;font-size:14px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;display:none;pointer-events:none}
 #appToast.show{display:block;animation:appToastIn .18s ease-out}
 @keyframes appToastIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* Menu tiga pilihan tampil kecil di samping pesan yang dipilih. */
+.group-message-line{display:block;max-width:100%;min-width:0}
+.group-message-stack .group-message-line>.bubble{min-width:0}
+.group-message-tools{display:flex;justify-content:center;align-items:center;gap:0;position:absolute;top:2px;right:2px;width:22px;height:22px;z-index:3}
+.group-message-more{display:flex;align-items:center;justify-content:center;width:22px;height:22px;min-width:22px;padding:0;border:0;background:transparent;color:#64748b;border-radius:50%;font-size:18px;line-height:1}
+.group-message-more:active,.group-message-more:hover{background:#e8f1fb;color:#285ca8}
+.group-message-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.group-reaction-chip{border:1px solid #d4e1ef;background:#fff;border-radius:18px;padding:3px 8px;font-size:13px;line-height:18px}
+.group-action-backdrop{position:fixed;inset:0;z-index:60000;background:transparent;display:block;padding:0;pointer-events:none}
+.group-action-backdrop.group-menu-anchored .group-action-sheet{position:fixed;pointer-events:auto;width:150px;max-height:calc(100dvh - 24px);overflow:auto;padding:4px;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 5px 18px #152b4525}
+.group-action-backdrop .group-action-head{display:none}
+.group-action-row{display:block;width:100%;padding:8px 9px;border:0;border-radius:6px;background:#fff;color:#26364b;text-align:left;font-size:12px;line-height:1.2;white-space:nowrap}
+.group-action-row span{display:inline!important}
+.group-action-row span:first-child{display:none!important}
+.group-action-row b{font-weight:400}
+.group-action-row small{display:none!important}
+.group-action-row:hover,.group-action-row:active{background:#edf5ff}
+.group-secret-peer-picker{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:0 1px 4px;font-size:10px;color:#52677e}.group-secret-peer-row{display:flex;flex-direction:row;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:2px 0 4px;scrollbar-width:thin}.group-secret-peer-chip{flex:0 0 auto;border:1px solid #d5e1ef;border-radius:15px;background:#f4f8ff;color:#24496f;padding:5px 10px;font-size:11px;line-height:1.2;max-width:125px;overflow:hidden;text-overflow:ellipsis}.group-secret-peer-chip.active{background:#3478d4;color:#fff;border-color:#3478d4}
+/* Chat rahasia kecil dan tepat di bawah pesan terpilih; hanya kolom tulis dan kirim. */
+.group-action-backdrop.group-secret-anchored .group-action-sheet{position:fixed;pointer-events:auto;width:min(270px,calc(100vw - 20px));height:174px;max-height:calc(100dvh - 110px);overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:7px;border:1px solid #dce6f2;border-radius:7px;background:#fff;box-shadow:0 4px 16px #152b4530;box-sizing:border-box}
+.group-action-backdrop.group-secret-anchored .group-secret-list{display:flex;flex:1;min-height:0;max-height:none;overflow:auto;flex-direction:column;gap:5px;padding:3px 1px}
+.group-action-backdrop.group-secret-anchored .group-secret-bubble{max-width:88%;padding:5px 8px;border-radius:8px;font-size:12px}
+.group-action-backdrop.group-secret-anchored .group-secret-composer{display:flex;flex:0 0 auto;gap:5px;padding:0;border:0}
+.group-action-backdrop.group-secret-anchored .group-secret-composer input{min-width:0;flex:1;width:0;padding:8px 9px;border:1px solid #d5e1ef;border-radius:6px;font-size:12px}
+.group-action-backdrop.group-secret-anchored .group-secret-composer button{flex:0 0 auto;padding:8px 10px;border-radius:6px;font-size:12px}
+.group-action-backdrop.group-forward-anchored{display:flex;align-items:flex-end;justify-content:center;padding:12px;background:#14253a30;pointer-events:auto}
+.group-action-backdrop.group-forward-anchored .group-action-sheet{position:relative;width:min(100%,520px);max-height:min(70dvh,620px)}
+.group-action-backdrop.group-reaction-anchored{display:block;background:transparent;padding:0;pointer-events:none}
+.group-action-backdrop.group-reaction-anchored .group-action-sheet{position:fixed;pointer-events:auto;width:min(340px,calc(100vw - 24px));max-height:min(55dvh,420px);border-radius:16px;padding:11px;box-shadow:0 8px 28px #152b4540}
+.group-action-backdrop.group-reaction-anchored .group-action-head{display:flex;margin-bottom:8px}
+.group-message-stack{display:flex;flex-direction:column;align-self:flex-start;width:fit-content;max-width:80%;position:relative;min-width:0}
+.group-message-stack.mine{align-self:flex-end}
+.group-message-stack .bubble{align-self:stretch;max-width:100%;width:auto;box-sizing:border-box}
+.group-message-stack .group-message-reactions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:5px;margin-top:-7px;padding:0 10px;max-width:100%}
+.group-message-stack.mine .group-message-reactions{justify-content:flex-end}
+.group-message-stack:not(.mine) .group-message-reactions{justify-content:flex-start}
+.group-message-stack .group-reaction-chip{border-radius:16px;box-shadow:0 1px 3px #152b4518;padding:2px 7px;font-size:12px;line-height:17px}
+.group-action-sheet{width:min(100%,520px);max-height:min(70dvh,620px);overflow:auto;background:#fff;border:1px solid #dce6f2;border-radius:18px 18px 14px 14px;box-shadow:0 12px 38px #152b4540;padding:14px;overscroll-behavior:contain}
+.group-action-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.group-action-head button{background:#edf3fa;color:#30455c;border-radius:9px;padding:6px 10px}
+.group-action-row{display:flex;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #edf1f6;background:#fff;color:#23384e;text-align:left;width:100%;border-radius:8px}
+.group-action-row:last-child{border-bottom:0}
+.group-emoji-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.group-emoji-grid button{font-size:25px;background:#f4f8fd;border-radius:11px;padding:9px 0}
+.group-forward-contact{display:flex;align-items:center;gap:10px;padding:9px 3px;border-bottom:1px solid #edf1f6}
+.group-forward-contact .avatar{flex-shrink:0}
+.group-forward-contact label{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.group-secret-list{max-height:34dvh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.group-secret-bubble{max-width:85%;padding:9px 12px;border-radius:13px;background:#eef4fb;overflow-wrap:anywhere}
+.group-secret-bubble.mine{align-self:flex-end;background:#d9eafe}
+.group-secret-composer{display:flex;gap:8px;padding-top:10px;border-top:1px solid #e5edf6}
+.group-secret-composer input{min-width:0;flex:1;border:1px solid #d5e1ef;border-radius:20px;padding:11px 13px}
+.group-secret-composer button,.group-action-primary{background:#3478d4;color:#fff;border-radius:20px;padding:10px 15px}
+
+
+/* Saat keyboard Android terbuka, navigasi bawah dan kolom pesan tetap pada posisi asal di belakang keyboard. */
+:root{--chat-layout-full-height:100dvh;--keyboard-overlay-height:0px}
+#bottomNav,.bottom{bottom:calc(0px - var(--keyboard-overlay-height,0px))!important}
+.chat-layout{height:calc(var(--chat-layout-full-height,100dvh) - 125px)!important}
+body.invite-only .chat-layout{height:var(--chat-layout-full-height,100dvh)!important}
+
+
+/* Tampilan akun dibuat ringkas agar biodata, salin link, dan tab aktivitas memakai ruang lebih sedikit */
+#account > .card:first-child{padding:9px 11px;margin-bottom:7px;border-radius:11px}
+#account > .card:first-child .row{gap:8px}
+#account > .card:first-child .avatar{width:32px;height:32px;font-size:13px}
+#account > .card:first-child p{margin:5px 0;font-size:11px;line-height:1.35}
+#account > .card:first-child .soft{padding:6px 9px;font-size:11px;border-radius:7px}
+#account > button.setting{padding:7px 10px;gap:8px;border-radius:9px;margin-bottom:4px;min-height:0}
+#account > button.setting .setting-icon{width:27px;height:27px;border-radius:7px;font-size:14px}
+#account > button.setting b{font-size:12px}
+#account > button.setting .muted{font-size:10px;line-height:1.3}
+#inviteLinkStatus{font-size:10px!important;margin-bottom:4px!important}
+#accountActivityHeading{font-size:15px;margin:8px 0}
+.account-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:3px 0 8px}
+.account-activity-tabs button{min-width:0;padding:7px 2px;border-radius:8px;background:#f2f6fc;color:#52657d;font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px}
+.account-activity-tabs button.active{background:#e1edff;color:#246bc1;font-weight:bold}
 </style>
 </head>
 <body>
@@ -193,6 +284,12 @@ body.invite-only #bottomNav {
   <div class="card">
     <h3 style="margin-top:0">Pendaftaran Akun</h3>
     <p class="muted">Buat akun Chat Saya sebelum masuk ke aplikasi.</p>
+    <label>Jenis akun</label>
+    <div class="account-type-options" role="radiogroup" aria-label="Pilih jenis akun" style="display:grid;gap:8px;margin:7px 0 14px">
+      <label class="setting" style="display:flex;align-items:center;gap:10px"><input type="radio" name="registerAccountType" value="kurir" checked> <span><b>Mendaftar sebagai Kurir</b><div class="muted">Semua fitur dan alur usaha seperti versi aplikasi saat ini.</div></span></label>
+      <label class="setting" style="display:flex;align-items:center;gap:10px"><input type="radio" name="registerAccountType" value="penjual"> <span><b>Mendaftar sebagai Penjual</b><div class="muted">Maksimal satu tempat jualan dan langsung ke menu jualan.</div></span></label>
+      <label class="setting" style="display:flex;align-items:center;gap:10px"><input type="radio" name="registerAccountType" value="pelanggan"> <span><b>Mendaftar sebagai Pelanggan</b><div class="muted">Tidak memiliki menu Atur Usaha.</div></span></label>
+    </div>
     <label>Nama</label><input id="registerName" type="text" placeholder="Masukkan nama" style="margin:7px 0 13px" required>
     <label>Nomor WhatsApp</label><input id="registerWa" type="tel" placeholder="Masukkan nomor WhatsApp" style="margin:7px 0 13px" required>
     <button class="primary" style="margin-top:8px" onclick="completeRegistration()">Daftar dan Masuk</button>
@@ -204,7 +301,7 @@ body.invite-only #bottomNav {
     <h3 style="margin-top:0">Masuk ke Akun yang Sudah Ada</h3>
     <p class="muted">Masukkan kata sandi enam digit akunmu untuk membuka akun di perangkat ini.</p>
     <label>Kata sandi 6 digit</label>
-    <input id="loginPin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="margin:7px 0 13px;letter-spacing:8px;font-size:22px;text-align:center">
+    <input id="loginPin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" placeholder="••••••" style="margin:7px 0 13px;letter-spacing:8px;font-size:22px;text-align:center">
     <p id="loginPinError" class="muted" style="min-height:18px"></p>
     <button class="primary" style="width:100%" onclick="loginExistingAccount()">Masuk</button>
     <button class="soft" style="width:100%;margin-top:9px" onclick="openPage('accounts','LIHAT AKUN YANG SUDAH ADA')">Kembali</button>
@@ -299,11 +396,17 @@ body.invite-only #bottomNav {
   </div>
   <button class="setting" onclick="copyChatInviteLink()">
     <span class="setting-icon">🔗</span>
-    <span style="flex:1"><b>Salin Link Chat</b><div class="muted">Undang orang untuk mendaftar dan langsung chat dengan kamu</div></span>
+    <span style="flex:1"><b>Salin Link Chat</b></span>
     <span style="color:#7b8ba0">⧉</span>
   </button>
-  <div id="inviteLinkStatus" class="muted" style="margin:0 2px 12px"></div>
-  <h3>Postingan Saya</h3>
+  <div id="inviteLinkStatus" class="muted" style="display:none"></div>
+    <div class="account-activity-tabs" aria-label="Aktivitas akun">
+      <button type="button" onclick="showAccountActivity('posts')"><span>▦</span>Postingan</button>
+      <button type="button" onclick="showAccountActivity('like')"><span>♡</span>Like</button>
+      <button type="button" onclick="showAccountActivity('comment')"><span>▢</span>Komen</button>
+      <button type="button" onclick="showAccountActivity('save')"><span>▣</span>Simpan</button>
+    </div>
+  <h3 id="accountActivityHeading">Postingan Saya</h3>
   <div id="myPosts"></div>
   <button class="primary" onclick="openPage('create','BUAT POSTINGAN')">＋ Buat Postingan</button>
 </section>
@@ -329,7 +432,7 @@ body.invite-only #bottomNav {
     <label>Nomor WhatsApp</label><input id="editWa" type="text" style="margin:7px 0 13px">
     <label>ID akun (tidak dapat diubah)</label><input id="editAccountId" type="text" disabled style="margin-top:7px">
     <label style="display:block;margin-top:13px">Kata sandi baru (6 digit, opsional)</label>
-    <input id="editPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah" style="margin:7px 0 5px">
+    <input id="editPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" placeholder="Kosongkan jika tidak ingin mengubah" style="margin:7px 0 5px">
     <p class="muted" style="margin-top:0">Kata sandi lama tidak dapat ditampilkan kembali. Jika lupa, atur kata sandi baru dari akun yang masih terbuka.</p>
     <button class="primary" style="margin-top:14px" onclick="saveProfile()">Simpan Perubahan</button>
   </div>
@@ -347,6 +450,7 @@ body.invite-only #bottomNav {
 <section class="page" id="comments">
   <div class="card" id="commentPostPreview"></div>
   <div id="commentList"></div>
+  <div id="commentReplyTarget" class="reply-preview" style="margin:8px 0"><div class="reply-preview-row"><div class="reply-preview-text"><b id="commentReplyTargetName">Membalas komentar</b><div id="commentReplyTargetText"></div></div><button type="button" onclick="cancelCommentReply()" aria-label="Batalkan balasan">✕</button></div></div>
   <input id="commentInput" type="text" placeholder="Tulis komentar...">
   <button class="primary" style="margin-top:9px" onclick="addComment()">Kirim Komentar</button>
 </section>
@@ -371,6 +475,11 @@ body.invite-only #bottomNav {
     <label>Wilayah tempat usaha</label>
     <input id="shoppingPlaceRegion" type="text" placeholder="Isi wilayah sesuai lokasi usaha" style="margin:7px 0 10px">
     <p class="muted">Wilayah ini menjadi sumber pilihan “Pilih Wilayah” bagi pelanggan. Isi berdasarkan wilayah usaha yang sebenarnya.</p>
+    <div id="partnerPlaceCodeWrap">
+      <label>Kode tempat usaha mitra (opsional, 4 digit)</label>
+      <input id="partnerPlaceCode" type="text" inputmode="numeric" maxlength="4" placeholder="Contoh: 4821" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="margin:7px 0 6px">
+      <p class="muted">Untuk Kurir: masukkan kode 4 digit tempat usaha mitra agar menu dan variannya disalin ke tempat usaha baru.</p>
+    </div>
     <label>Akun penerima pesanan tambahan (opsional)</label>
     <input id="shoppingPlaceReceiver" type="text" placeholder="Contoh: D-48217" autocomplete="off" style="margin:7px 0 6px">
     <p class="muted">Jika diisi, pesanan pelanggan akan dikirim ke akun pemilik usaha dan akun penerima tambahan ini. Kosongkan jika pesanan hanya masuk ke pemilik usaha.</p>
@@ -459,7 +568,7 @@ body.invite-only #bottomNav {
   </header>
   <div class="chat-layout">
     <div class="chat-profile">
-      <div class="chat-profile-info">
+      <div class="chat-profile-info" id="chatProfileInfo" onclick="openCurrentGroupDetailsFromHeader()" style="cursor:pointer">
         <div class="chat-profile-name" id="chatProfileName">Andi</div>
         <div class="chat-profile-details">
           <div id="chatProfileId">ID akun: CS-10012</div>
@@ -832,11 +941,12 @@ async function syncProfileToSupabase(sessionRepairAttempted=false){
    id:authId,
    public_id:publicId,
    display_name:String(profile.name).trim(),
-   whatsapp:String(profile.wa||'').trim()||null
+   whatsapp:String(profile.wa||'').trim()||null,
+   account_type:currentAccountType()
   };
   const {data:savedProfile,error:profileError}=await supabaseClient.from('profiles')
    .upsert(profileRow,{onConflict:'id'})
-   .select('id,public_id,display_name,whatsapp')
+   .select('id,public_id,display_name,whatsapp,account_type')
    .single();
   if(profileError)throw profileError;
   if(!savedProfile?.id||String(savedProfile.id)!==authId||String(savedProfile.public_id).trim().toUpperCase()!==publicId){
@@ -849,11 +959,12 @@ async function syncProfileToSupabase(sessionRepairAttempted=false){
    display_name:String(profile.name).trim(),
    bio:String(profile.bio||''),
    whatsapp:String(profile.wa||'').trim(),
+   account_type:currentAccountType(),
    updated_at:new Date().toISOString()
   };
   const {data:savedCsProfile,error:csProfileError}=await supabaseClient.from('cs_profiles')
    .upsert(csProfileRow,{onConflict:'id'})
-   .select('id,account_code,display_name')
+   .select('id,account_code,display_name,account_type')
    .single();
   if(csProfileError)throw csProfileError;
   if(!savedCsProfile?.id||String(savedCsProfile.id)!==authId||String(savedCsProfile.account_code).trim().toUpperCase()!==publicId){
@@ -930,8 +1041,7 @@ async function refreshRemoteDirectories(){
   }
   if(!successfulReads)throw csResult.error||profileResult.error||new Error('Tidak dapat membaca tabel profil.');
   remoteUsers=[...directory.values()];
-  // Grup tetap lokal agar alur grup yang sudah ada tidak berubah.
-  remoteGroups=[];
+  // Grup diambil terpisah dari cs_conversations berdasarkan keanggotaan akun aktif.
   remoteSyncReady=true;
   renderAboutApp();
   if(currentPageId==='aboutUsers')renderAboutUsers();
@@ -942,10 +1052,68 @@ async function refreshRemoteDirectories(){
   remoteSyncReady=false;
  }
 }
+async function getGroupAccountUuid(accountCode){
+ const code=String(accountCode||'').trim();
+ if(!code)throw new Error('ID akun anggota grup kosong.');
+ const {data,error}=await supabaseClient.from('cs_profiles').select('id,account_code,display_name').eq('account_code',code).maybeSingle();
+ if(error)throw error;
+ if(!data?.id)throw new Error('Profil Supabase untuk akun '+code+' belum ditemukan. Pastikan anggota sudah mendaftar dan profilnya tersimpan.');
+ return data;
+}
+async function refreshRemoteGroups(){
+ try{
+  await getVerifiedChatSession();
+  const authId=String(supabaseAuthUser?.id||'');if(!authId)return [];
+  const {data:memberships,error:memberError}=await supabaseClient.from('cs_conversation_members').select('conversation_id,role,last_read_at').eq('user_id',authId);
+  if(memberError)throw memberError;
+  const ids=[...new Set((memberships||[]).map(m=>String(m.conversation_id||'')).filter(Boolean))];
+  if(!ids.length){remoteGroups=[];renderGroupsFromRemote();return remoteGroups;}
+  const {data:conversations,error:conversationError}=await supabaseClient.from('cs_conversations').select('id,kind,title,created_by,created_at,group_description,group_type').in('id',ids).eq('kind','group').order('created_at',{ascending:false});
+  if(conversationError)throw conversationError;
+  const groupIds=(conversations||[]).map(g=>g.id);
+  if(!groupIds.length){remoteGroups=[];renderGroupsFromRemote();return remoteGroups;}
+  const {data:allMembers,error:allMembersError}=await supabaseClient.from('cs_conversation_members').select('conversation_id,user_id,role,last_read_at').in('conversation_id',groupIds);
+  if(allMembersError)throw allMembersError;
+  const uuids=[...new Set((allMembers||[]).map(m=>String(m.user_id||'' )).filter(Boolean))];
+  let profiles=[];
+  if(uuids.length){const result=await supabaseClient.from('cs_profiles').select('id,account_code,display_name,whatsapp,avatar_url,account_type').in('id',uuids);if(result.error)throw result.error;profiles=result.data||[];}
+  const profileByUuid=new Map(profiles.map(u=>[String(u.id),u]));
+  remoteGroups=(conversations||[]).map(g=>{
+   const groupMembers=(allMembers||[]).filter(m=>String(m.conversation_id)===String(g.id));
+   const owner=profileByUuid.get(String(g.created_by));
+   return {id:String(g.id),name:g.title||'Grup',reason:g.group_description||'',type:g.group_type||'free',ownerId:String(owner?.account_code||''),ownerUuid:String(g.created_by),ownerType:String(owner?.account_type||'pelanggan').toLowerCase(),members:groupMembers.map(m=>String(profileByUuid.get(String(m.user_id))?.account_code||'')).filter(Boolean),memberUuids:groupMembers.map(m=>String(m.user_id)),memberRoles:groupMembers.map(m=>({userId:String(m.user_id),role:m.role,lastReadAt:m.last_read_at||null})),createdAt:new Date(g.created_at||Date.now()).getTime(),lastActivity:0,remote:true};
+  });
+  // Ambil waktu aktivitas terbaru agar daftar grup terurut berdasarkan pesan terakhir.
+  for(const g of remoteGroups){const latest=await supabaseClient.from('cs_messages').select('created_at').eq('conversation_id',g.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(1);if(!latest.error&&latest.data?.[0])g.lastActivity=new Date(latest.data[0].created_at).getTime();}
+  renderGroupsFromRemote();renderAboutApp();if(currentPageId==='aboutGroups')renderAboutGroups();
+  return remoteGroups;
+ }catch(e){console.warn('Grup Supabase belum dapat dimuat:',e?.message||e);return remoteGroups;}
+}
+function renderGroupsFromRemote(){
+ if(currentPageId!=='groups')return;
+ const local=readStore('cs_groups',[]).filter(g=>(g.ownerId||CURRENT_USER_ID)===CURRENT_USER_ID);
+ const merged=new Map();
+ [...local,...remoteGroups].forEach(g=>merged.set(String(g.id),g));
+ groupsData=[...merged.values()].sort((a,b)=>(Number(b.lastActivity)||Number(b.createdAt)||0)-(Number(a.lastActivity)||Number(a.createdAt)||0));
+ const box=$('groupDirectory');if(!box)return;
+ box.innerHTML=groupsData.length?`<div class="card"><b>Grup Saya</b>${groupsData.map(g=>{const latest=(messagesByFriend['group:'+String(g.id)]||[]).slice(-1)[0];const preview=latest?(latest.mine?'Anda: ':'')+String(latest.text||'Pesan').replace(/\s+/g,' ').slice(0,70):String(g.reason||'Ketuk untuk membuka percakapan grup');return `<div class="friend group-directory-chat" role="button" tabindex="0" style="cursor:pointer;align-items:center" onclick="openGroupChat('${escapeHTML(g.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGroupChat('${escapeHTML(g.id)}')}"><div class="avatar" style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e0edff;color:#245da8;font-size:21px;flex-shrink:0">♧</div><div style="min-width:0;flex:1"><b>${escapeHTML(g.name)}</b><div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(preview)}</div><div class="muted" style="font-size:11px;margin-top:3px">Nomor grup: ${escapeHTML(g.id)} · ${(g.members||[]).length} anggota</div></div></div>`}).join('')}</div>`:'<div class="card"><p class="muted">Belum ada grup. Tekan tombol + untuk membuat grup baru.</p></div>';
+}
 async function syncGroupToSupabase(group){
- // Groups need cs_conversations and cs_conversation_members with UUID membership.
- // Do not write to the nonexistent chat_saya_groups table.
- console.info('Grup tetap tersimpan di perangkat ini; sinkronisasi grup cloud belum diaktifkan untuk skema cs_*.',group?.id);
+ await getVerifiedChatSession();
+ const own=await getGroupAccountUuid(CURRENT_USER_ID);
+ const accountCodes=[...new Set([CURRENT_USER_ID,...(group.members||[])].map(x=>String(x||'').trim()).filter(Boolean))];
+ const mapped=await Promise.all(accountCodes.map(getGroupAccountUuid));
+ const memberIds=[...new Set(mapped.map(u=>String(u.id)))];
+ if(!memberIds.includes(String(own.id)))throw new Error('Akun pembuat harus menjadi anggota grup.');
+ const {data,error}=await supabaseClient.rpc('cs_create_group_conversation',{p_title:String(group.name||'Grup').trim(),p_member_ids:memberIds,p_description:String(group.reason||''),p_group_type:group.type==='business'?'business':'free'});
+ if(error)throw error;
+ const id=typeof data==='string'?data:(data?.id||data?.conversation_id||'');
+ if(!id)throw new Error('Supabase tidak mengembalikan ID grup.');
+ const mappedGroup={...group,id:String(id),ownerId:CURRENT_USER_ID,members:accountCodes,memberUuids:memberIds,remote:true,createdAt:Date.now()};
+ const stored=readStore('cs_groups',[]).filter(g=>String(g.id)!==String(group.id)&&String(g.id)!==String(id));
+ stored.push(mappedGroup);saveStore('cs_groups',stored);
+ await refreshRemoteGroups();
+ return mappedGroup;
 }
 
 
@@ -971,6 +1139,11 @@ let blockedAccountIds=readStore('cs_blocked_account_ids',[]);
 let blockEvents=readStore('cs_block_events',{});
 let openFriendMenuId='';
 let comments=readStore('cs_comments',[]);
+let remoteComments=[];
+let remoteCommentsLoading=false;
+let replyingToCommentId=null;
+let remoteActivityCounts={};
+let ownerActivityDetails={};
 let posts=readStore('cs_posts',[]);
 let profile=readStore('cs_profile',{name:'Pengguna',bio:'',wa:''});
 const OWNER_ACCOUNT_CODE='RSI-150710';
@@ -1004,21 +1177,60 @@ function applyInviteOnlyInterface(){
  const menu=$('menuWrap');if(menu&&restricted)menu.classList.add('hidden');
  const fab=$('friendSearchFab');if(fab&&restricted){fab.classList.add('hidden');fab.style.display='none';fab.style.pointerEvents='none';}
  // Akun undangan hanya menampilkan layar chat, atau layar katalog usaha yang dibuka dari chat.
- const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu','salesCart'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
+ const main=$('normalMain');if(main&&restricted){const viewingSales=['salesPlaces','salesMenu'].includes(currentPageId);main.style.display=viewingSales?'':'none';main.classList.toggle('hidden',!viewingSales);}
  const chatHeader=document.querySelector('#chatScreen > header');if(chatHeader&&restricted){chatHeader.style.setProperty('display','none','important');chatHeader.style.setProperty('visibility','hidden','important');chatHeader.style.setProperty('pointer-events','none','important');}else if(chatHeader){chatHeader.style.removeProperty('display');chatHeader.style.removeProperty('visibility');chatHeader.style.removeProperty('pointer-events');} const chatBack=document.querySelector('#chatScreen header .back');if(chatBack&&restricted){chatBack.style.display='none';chatBack.disabled=true;}
  if(restricted){
-  document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu','salesCart'].includes(page.id))page.classList.remove('active');});
-  if(!['salesPlaces','salesMenu','salesCart'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
+  document.querySelectorAll('.page').forEach(page=>{if(!['salesPlaces','salesMenu'].includes(page.id))page.classList.remove('active');});
+  if(!['salesPlaces','salesMenu'].includes(currentPageId)){$('chatScreen').classList.remove('hidden');}
  }
 }
 let isOwnerAccount=!isSharedAppLink && !(readStore('cs_non_owner_account_ids',[]).includes(String(profile.id||'').trim().toUpperCase())) && ( [OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(String(profile.id||'').trim().toUpperCase()) || /^rusdi/i.test(String(profile.name||'').trim()) );
 if(isOwnerAccount){profile.id=OWNER_ACCOUNT_CODE;saveStore('cs_profile',profile);}
+function currentAccountType(){
+ const t=String(profile?.accountType||profile?.account_type||'kurir').toLowerCase();
+ return ['kurir','penjual','pelanggan'].includes(t)?t:'kurir';
+}
+function selectedRegistrationAccountType(){
+ return String(document.querySelector('input[name="registerAccountType"]:checked')?.value||'kurir').toLowerCase();
+}
+function updateRoleInterface(){
+ const type=currentAccountType();
+ const businessButton=[...document.querySelectorAll('#dropdown button')].find(b=>/Atur Usaha/i.test(b.textContent||''));
+ if(businessButton)businessButton.style.display=type==='pelanggan'?'none':'';
+ const partnerWrap=$('partnerPlaceCodeWrap');
+ if(partnerWrap)partnerWrap.style.display=type==='kurir'&&!editingShoppingPlaceId?'':'none';
+ const partnerInput=$('partnerPlaceCode');if(partnerInput&&editingShoppingPlaceId)partnerInput.value='';
+ const receiverLabel=document.querySelector('#shoppingPlaceReceiver')?.previousElementSibling;
+ const receiverInput=$('shoppingPlaceReceiver');
+ const receiverHelp=receiverInput?.nextElementSibling;
+ if(receiverLabel)receiverLabel.style.display=type==='penjual'?'none':'';
+ if(receiverInput)receiverInput.style.display=type==='penjual'?'none':'';
+ if(receiverHelp)receiverHelp.style.display=type==='penjual'?'none':'';
+ if(currentPageId==='business'&&type==='pelanggan'){
+  const host=$('myShoppingPlaces');if(host)host.innerHTML='<div class="card muted">Akun Pelanggan tidak memiliki fitur Atur Usaha.</div>';
+ }
+}
+async function getAccountTypeByCode(accountCode){
+ const code=String(accountCode||'').trim().toUpperCase();
+ const cached=[...remoteUsers,...userDirectory,...friends].find(u=>String(u.id||'').trim().toUpperCase()===code);
+ if(cached&&['kurir','penjual','pelanggan'].includes(String(cached.accountType||cached.account_type||'').toLowerCase()))return String(cached.accountType||cached.account_type).toLowerCase();
+ try{
+  await initSupabase();
+  const {data,error}=await supabaseClient.from('cs_profiles').select('account_type').eq('account_code',code).maybeSingle();
+  if(error)throw error;
+  const type=String(data?.account_type||'kurir').toLowerCase();
+  const normalized=['kurir','penjual','pelanggan'].includes(type)?type:'kurir';
+  [...remoteUsers,...userDirectory,...friends].forEach(u=>{if(String(u.id||'').trim().toUpperCase()===code)u.accountType=normalized;});
+  return normalized;
+ }catch(e){console.warn('Jenis akun belum dapat dimuat:',e?.message||e);return String(cached?.accountType||cached?.account_type||'kurir').toLowerCase();}
+}
 function updateOwnerMenu(){
  const aboutButton=$('aboutAppButton');
  if(aboutButton){
   aboutButton.style.display=(isOwnerAccount&&!isSharedAppLink)?'':'none';
   aboutButton.disabled=!(isOwnerAccount&&!isSharedAppLink);
  }
+ updateRoleInterface();
 }
 function makeAccountId(){
  // Semua akun BARU menggunakan RSI- diikuti tepat enam angka acak.
@@ -1114,7 +1326,7 @@ async function loginExistingAccount(){
   const {error:setError}=await supabaseClient.auth.setSession(data.session);
   if(setError)throw setError;
   CURRENT_USER_ID=accountCode;
-  profile={name:data.profile.display_name||'Pengguna',wa:data.profile.whatsapp||'',bio:data.profile.bio||'',id:accountCode};
+  profile={name:data.profile.display_name||'Pengguna',wa:data.profile.whatsapp||'',bio:data.profile.bio||'',id:accountCode,accountType:String(data.profile.account_type||'kurir').toLowerCase()};
   isOwnerAccount=!isSharedAppLink&&[OWNER_ACCOUNT_CODE,...LEGACY_OWNER_ACCOUNT_CODES].includes(accountCode);
   localStorage.setItem('cs_registered','true');
   localStorage.setItem('cs_active_account_id',accountCode);
@@ -1172,7 +1384,7 @@ if(profile.name && profile.name!=='Pengguna' || profile.wa) localStorage.setItem
 async function completeRegistration(){
  if(localStorage.getItem('cs_registered')==='true'&&!isAddingAccount){
   $('normalHeader').classList.remove('hidden'); $('bottomNav').classList.remove('hidden');
-  openPage('home','BERANDA'); renderAccount();
+  openPage('home','BERANDA'); renderAccount();updateRoleInterface();
   // Jika akun sudah ada di perangkat, coba sinkronkan lagi tanpa pendaftaran ulang.
   await syncProfileToSupabase();
   return;
@@ -1181,6 +1393,7 @@ async function completeRegistration(){
  const wa=$('registerWa').value.trim();
  if(!name || !wa){alert('Nama dan nomor WhatsApp wajib diisi.');return;}
  const adding=isAddingAccount;
+ const accountType=selectedRegistrationAccountType();
  const normalizedName=name.trim().toLocaleLowerCase('id-ID');
  // Akun tambahan selalu memiliki ID dan sesi Supabase sendiri; tidak mengambil hak owner dari nama.
  isOwnerAccount=!adding&&!isSharedAppLink&&!inviteAccountCode&&normalizedName.startsWith('rusdi');
@@ -1190,7 +1403,7 @@ async function completeRegistration(){
   localStorage.setItem('cs_active_account_id',CURRENT_USER_ID);
   reloadAccountScopedData();
  }
- profile={name,wa,bio:'',id:CURRENT_USER_ID};
+ profile={name,wa,bio:'',id:CURRENT_USER_ID,accountType};
  saveStore('cs_profile',profile);localStorage.setItem('cs_registered','true');
  // Akun yang benar-benar baru dan didaftarkan dari link undangan dibatasi ke chat pengundang.
  if(!adding && inviteAccountCode){localStorage.setItem(inviteOnlyKey(CURRENT_USER_ID),'true');localStorage.setItem(inviteTargetKey(CURRENT_USER_ID),inviteAccountCode);}
@@ -1245,24 +1458,87 @@ function readStore(key,fallback){
   return value===null?fallback:JSON.parse(value);
  }catch(e){return fallback}
 }
-function saveStore(key,value){
+function isStorageQuotaError(e){
+ return !!(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014));
+}
+function compactHistoryImageCopies(){
+ // Ringkas hanya salinan cache yang aman: gambar riwayat dan gambar postingan bertanda remote.
+ const keys=[];
  try{
-  const storageKey=ACCOUNT_SCOPED_STORES.has(key)?scopedStoreKey(key):key;
-  const serialized=JSON.stringify(value);
-  localStorage.setItem(storageKey,serialized);
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);
+   if(k==='cs_history'||(k&&k.startsWith('cs_history::account::'))||
+      k==='cs_posts'||(k&&k.startsWith('cs_posts::account::')))keys.push(k);
+  }
+  keys.forEach(k=>{
+   try{
+    let parsed=JSON.parse(localStorage.getItem(k)||'null');
+    if(!parsed)return;
+    let changed=false;
+    if(k.includes('cs_history')){
+     ['like','save','comment'].forEach(type=>{
+      if(Array.isArray(parsed[type]))parsed[type]=parsed[type].map(item=>{
+       if(item&&typeof item.image==='string'&&item.image.startsWith('data:image/')){
+        changed=true;const copy={...item};delete copy.image;return copy;
+       }
+       return item;
+      });
+     });
+    }else if(Array.isArray(parsed)){
+     parsed=parsed.map(item=>{
+      if(item&&item.remote===true&&typeof item.image==='string'&&item.image.startsWith('data:image/')){
+       changed=true;const copy={...item};delete copy.image;return copy;
+      }
+      return item;
+     });
+    }
+    if(changed)localStorage.setItem(k,JSON.stringify(parsed));
+   }catch(err){console.warn('Cache gambar tidak dapat diringkas:',k,err);}
+  });
+ }catch(err){console.warn('Peringkasan cache gambar gagal:',err);}
+}
+function prepareLocalStoreValue(key,value){
+ // Gambar postingan yang sudah tersinkron tetap ada di Supabase; jangan gandakan base64 di HP.
+ if(key==='cs_posts'&&Array.isArray(value)){
+  return value.map(item=>{
+   if(item&&item.remote===true&&typeof item.image==='string'&&item.image.startsWith('data:image/')){
+    const copy={...item};delete copy.image;return copy;
+   }
+   return item;
+  });
+ }
+ return value;
+}
+function saveStore(key,value){
+ const storageKey=ACCOUNT_SCOPED_STORES.has(key)?scopedStoreKey(key):key;
+ let dataToSave=prepareLocalStoreValue(key,value);
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(dataToSave));
   return true;
  }catch(e){
-  console.error('Gagal menyimpan data lokal:',key,e);
-  const quotaError = e && (
-   e.name === 'QuotaExceededError' ||
-   e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-   e.code === 22 || e.code === 1014
-  );
-  if(quotaError){
-   alert('Penyimpanan data aplikasi penuh. Data belum berhasil disimpan. Jangan hapus data aplikasi sebelum memastikan data sudah tersinkronisasi. Periksa data berukuran besar, terutama foto yang tersimpan di perangkat.');
-  }else{
-   alert('Data aplikasi belum berhasil disimpan. Silakan coba kembali.');
+  if(isStorageQuotaError(e)){
+   compactHistoryImageCopies();
+   try{
+    if(key==='cs_history'&&dataToSave&&typeof dataToSave==='object'){
+     dataToSave={...dataToSave};
+     ['like','save','comment'].forEach(type=>{
+      if(Array.isArray(dataToSave[type]))dataToSave[type]=dataToSave[type].map(item=>{
+       if(item&&typeof item.image==='string'&&item.image.startsWith('data:image/')){const copy={...item};delete copy.image;return copy;}
+       return item;
+      });
+     });
+    }
+    if(key==='cs_posts')dataToSave=prepareLocalStoreValue(key,dataToSave);
+    localStorage.setItem(storageKey,JSON.stringify(dataToSave));
+    return true;
+   }catch(retryError){
+    console.error('Penyimpanan lokal masih penuh:',key,retryError);
+    alert('Penyimpanan HP masih penuh. Data baru mungkin belum tersimpan di perangkat. Cache gambar postingan yang sudah tersinkron dan salinan foto riwayat sudah dicoba diringkas; data utama chat dan postingan yang belum tersinkron tidak dihapus. Jangan hapus data aplikasi sebelum memastikan sinkronisasi Supabase berhasil.');
+    return false;
+   }
   }
+  console.error('Gagal menyimpan data lokal:',key,e);
+  alert('Data aplikasi belum berhasil disimpan. Silakan coba kembali.');
   return false;
  }
 }
@@ -1335,6 +1611,7 @@ function openPage(id,title,skipHistory=false){
   const target=restrictedInviterCode();if(target && $('chatScreen').classList.contains('hidden'))openInviterChat(target);
   return;
  }
+ if(id==='business'&&currentAccountType()==='pelanggan'){alert('Akun Pelanggan tidak memiliki fitur Atur Usaha.');return;}
  if(id==='aboutApp'&&(!isOwnerAccount||isSharedAppLink)){alert('Fitur Tentang Aplikasi hanya tersedia untuk pemilik aplikasi.');return;}
  if(!skipHistory && id!==currentPageId && $(currentPageId)){pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});}
  currentPageId=id;
@@ -1351,7 +1628,7 @@ function openPage(id,title,skipHistory=false){
  document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===navPage));
  $('dropdown').classList.remove('show');
  $('menuWrap').classList.toggle('hidden',
- ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','businessManage','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu','salesCart'].includes(id));
+ ['settings','accounts','register','privacy','search','account','editAccount','create','comments','history','aboutAccount','business','businessManage','aboutApp','aboutUsers','aboutGroups','groups','chatList','salesPlaces','salesMenu'].includes(id));
  if(id==='privacy')renderPrivacy();
  if(id==='accounts')renderAccounts();
  if(id==='account')renderAccount();
@@ -1362,7 +1639,7 @@ function openPage(id,title,skipHistory=false){
  if(id==='aboutApp')renderAboutApp();
  if(id==='aboutUsers')renderAboutUsers();
  if(id==='aboutGroups')renderAboutGroups();
- if(id==='business'){loadMyShoppingPlaces();hideShoppingEditors();}
+ if(id==='business'){loadMyShoppingPlaces();hideShoppingEditors();updateRoleInterface();}
  if(id==='businessManage'){renderBusinessManagePage();}
  if(id==='aboutApp')refreshRemoteDirectories();
  if(isInviteOnlyAccount())applyInviteOnlyInterface();
@@ -1421,33 +1698,133 @@ function seedPosts(){
 }
 
 function renderPost(p,own=false){
- const liked=historyData.like.some(x=>x.id===p.id);
- const saved=historyData.save.some(x=>x.id===p.id);
- const author=p.author||'Pengguna';
- const date=formatDateTime(p.createdAt||Date.now());
- return `<article class="card post-card" data-post-id="${escapeHTML(p.id)}">
-  <div class="row">
-   <div class="avatar">${escapeHTML(author.charAt(0).toUpperCase())}</div>
-   <div style="min-width:0;flex:1">
-    <div class="row" style="gap:8px;flex-wrap:wrap"><b>${escapeHTML(author)}</b>${author!==(profile.name||'Pengguna')?`<button class="soft" style="padding:5px 9px;font-size:12px" onclick="chatFromPost('${escapeHTML(author)}')">Chat</button>`:''}</div>
-    <div class="post-date">${escapeHTML(date)}</div>
+  const liked=historyData.like.some(x=>String(x.id)===String(p.id));
+  const saved=historyData.save.some(x=>String(x.id)===String(p.id));
+  const counts=remoteActivityCounts[String(p.id)]||{like_count:0,save_count:0};
+  const author=p.author||'Pengguna';
+  const date=formatDateTime(p.createdAt||Date.now());
+  const showOwnerDetails=own && ownerActivityDetails[String(p.id)];
+  return `<article class="card post-card" data-post-id="${escapeHTML(p.id)}">
+   <div class="row">
+    <div class="avatar">${escapeHTML(author.charAt(0).toUpperCase())}</div>
+    <div style="min-width:0;flex:1">
+     <div class="row" style="gap:8px;flex-wrap:wrap"><b>${escapeHTML(author)}</b>${author!==(profile.name||'Pengguna')?`<button class="soft" style="padding:5px 9px;font-size:12px" onclick="chatFromPost('${escapeHTML(author)}')">Chat</button>`:''}</div>
+     <div class="post-date">${escapeHTML(date)}</div>
+    </div>
    </div>
-  </div>
-  ${p.caption?`<p class="post-text" style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(p.caption)}</p>`:''}
-  ${p.image?`<img class="post-image" src="${p.image}" alt="Gambar postingan" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="post-image-fallback">Gambar tidak dapat dimuat pada perangkat ini.</div>`:''}
-  <div class="post-actions">
-   <button class="save-action ${saved?'active':''}" title="Simpan" aria-label="Simpan postingan" onclick="toggleSave('${p.id}')">${saved?'▣':'▢'}</button>
-   <button class="like-action ${liked?'active':''}" onclick="toggleLike('${p.id}')">${liked?'♥ Suka':'♡ Suka'}</button>
-   <button class="comment-action" onclick="openComments('${p.id}')">Komentar</button>
-  </div>
-  ${own?`<button class="soft" style="margin-top:12px" onclick="deletePost('${p.id}')">Hapus Postingan</button>`:''}
- </article>`;
+   ${p.caption?`<p class="post-text" style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(p.caption)}</p>`:''}
+   ${p.image?`<img class="post-image" src="${p.image}" alt="Gambar postingan" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="post-image-fallback">Gambar tidak dapat dimuat pada perangkat ini.</div>`:''}
+   <div class="post-actions">
+    <div class="post-action-group"><span class="post-count" ${own?`onclick="toggleOwnerActivityDetails('${escapeHTML(p.id)}','save')"`:''}>${Number(counts.save_count)||0}</span><button class="save-action ${saved?'active':''}" title="Simpan (tekan lama untuk melihat penyimpan)" aria-label="Simpan postingan" ${own?`onpointerdown="startOwnerActivityLongPress(event,'${escapeHTML(p.id)}','save')" onpointerup="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','save')" onpointerleave="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','save')" onpointercancel="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','save')" oncontextmenu="return false" onclick="handleOwnerActivityIconClick(event,'${escapeHTML(p.id)}','save')"`:`onclick="toggleSave('${escapeHTML(p.id)}')"`}>${saved?'▣':'▢'}</button></div>
+    <div class="post-action-group"><button class="like-action ${liked?'active':''}" ${own?`onpointerdown="startOwnerActivityLongPress(event,'${escapeHTML(p.id)}','like')" onpointerup="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','like')" onpointerleave="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','like')" onpointercancel="cancelOwnerActivityLongPress('${escapeHTML(p.id)}','like')" oncontextmenu="return false" onclick="handleOwnerActivityIconClick(event,'${escapeHTML(p.id)}','like')"`:`onclick="toggleLike('${escapeHTML(p.id)}')"`}>${liked?'♥':'♡'} Suka</button><span class="post-count" ${own?`onclick="toggleOwnerActivityDetails('${escapeHTML(p.id)}','like')"`:''}>${Number(counts.like_count)||0}</span></div>
+    <button class="comment-action" onclick="openComments('${escapeHTML(p.id)}')">Komentar</button>
+   </div>
+   ${showOwnerDetails?`<div class="owner-activity-list"><b>${showOwnerDetails.type==='like'?'Orang yang menyukai':'Orang yang menyimpan'} postingan ini</b><div>${(showOwnerDetails.people||[]).map(person=>`<div class="owner-activity-person">${escapeHTML(person.user_name||person.user_code||'Pengguna')} <span class="muted">${escapeHTML(person.user_code||'')}</span></div>`).join('')||'<div class="muted" style="margin-top:8px">Belum ada aktivitas.</div>'}</div></div>`:''}
+   ${own?`<button class="soft" style="margin-top:12px" onclick="deletePost('${escapeHTML(p.id)}')">Hapus Postingan</button>`:''}
+  </article>`;
 }
 
-function renderFeed(){
- const visible=posts.filter(p=>p.author!==(profile.name||'Pengguna'));
+let remoteSocialPosts=[];
+let remoteSocialPostsLoading=false;
+async function refreshRemotePosts(){
+ if(remoteSocialPostsLoading)return;
+ remoteSocialPostsLoading=true;
+ try{
+  await getVerifiedChatSession();
+  // Sinkronkan daftar teman yang sudah tersimpan di perangkat agar aturan visibilitas
+  // postingan tetap mengikuti teman pengguna setelah pembaruan HTML.
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const ownUuid=sessionData?.session?.user?.id;
+  const friendCodes=[...new Set((friends||[]).map(f=>String(f.id||'').trim().toUpperCase()).filter(code=>code&&code!==String(CURRENT_USER_ID||'').toUpperCase()))];
+  if(ownUuid&&friendCodes.length){
+   const {data:friendRows,error:friendRowsError}=await supabaseClient.from('cs_profiles')
+    .select('id,account_code').in('account_code',friendCodes);
+   if(friendRowsError)throw friendRowsError;
+   const relations=(friendRows||[]).map(f=>({owner_id:ownUuid,friend_id:f.id,owner_account_code:String(CURRENT_USER_ID||'').toUpperCase(),friend_account_code:String(f.account_code||'').toUpperCase()}));
+   if(relations.length){const {error:relationError}=await supabaseClient.from('cs_post_friends').upsert(relations,{onConflict:'owner_id,friend_id'});if(relationError)throw relationError;}
+  }
+  // Migrasikan postingan milik akun ini yang sebelumnya hanya tersimpan lokal.
+  const ownLocalPosts=(posts||[]).filter(p=>
+   String(p.authorCode||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase() ||
+   (!p.authorCode && String(p.author||'')===String(profile.name||'Pengguna'))
+  );
+  if(ownUuid&&ownLocalPosts.length){
+   const {data:existingOwn,error:existingOwnError}=await supabaseClient.from('cs_social_posts')
+    .select('id').eq('author_id',ownUuid);
+   if(existingOwnError)throw existingOwnError;
+   const existingIds=new Set((existingOwn||[]).map(p=>String(p.id)));
+   const missingOwn=ownLocalPosts.filter(p=>!existingIds.has(String(p.id))).map(p=>({
+    id:String(p.id),author_id:ownUuid,author_code:String(CURRENT_USER_ID||'').toUpperCase(),
+    author_name:String(p.author||profile.name||'Pengguna'),caption:String(p.caption||''),
+    image:String(p.image||''),created_at:new Date(p.createdAt||Date.now()).toISOString()
+   }));
+   if(missingOwn.length){const {error:uploadOldError}=await supabaseClient.from('cs_social_posts').insert(missingOwn);if(uploadOldError)throw uploadOldError;}
+  }
+  const {data,error}=await supabaseClient.from('cs_social_posts')
+   .select('id,author_id,author_code,author_name,caption,image,created_at')
+   .order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  remoteSocialPosts=(data||[]).map(p=>({
+   id:String(p.id),authorId:String(p.author_id),authorCode:String(p.author_code||''),
+   author:p.author_name||p.author_code||'Pengguna',caption:p.caption||'',
+   image:p.image||'',createdAt:new Date(p.created_at).getTime(),remote:true
+  }));
+  const localOwn=posts.filter(p=>String(p.authorCode||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase() || (!p.authorCode && String(p.author||'')===String(profile.name||'Pengguna')));
+  posts=[...remoteSocialPosts,...localOwn.filter(p=>!remoteSocialPosts.some(r=>r.id===p.id))]
+   .sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+  saveStore('cs_posts',posts);
+  renderFeedCards();
+  refreshSocialActivityCounts(posts.map(p=>p.id));
+  if(currentPageId==='account')renderAccount();
+ }catch(e){
+  console.warn('Postingan teman belum berhasil dimuat:',e?.message||e);
+  renderFeedCards();
+ }finally{remoteSocialPostsLoading=false;}
+}
+function renderFeedCards(){
+ const visible=(posts||[]).filter(p=>{
+  if(String(p.authorCode||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase())return false;
+  if(p.remote)return true;
+  return friends.some(f=>String(f.name||'')===String(p.author||''));
+ }).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
  $('feedPosts').innerHTML=visible.map(p=>renderPost(p,false)).join('')
-  ||'<div class="card muted">Belum ada postingan teman.</div>';
+  ||'<div class="card muted">Belum ada postingan dari teman. Postingan hanya ditampilkan dari teman yang terhubung dengan akunmu.</div>';
+}
+function renderFeed(){
+ renderFeedCards();
+ refreshRemotePosts();
+}
+async function syncSocialFriendship(friendAccountCode){
+ await getVerifiedChatSession();
+ const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError)throw sessionError;
+ const ownId=sessionData?.session?.user?.id;
+ if(!ownId)throw new Error('Sesi Supabase tidak tersedia.');
+ const code=String(friendAccountCode||'').trim().toUpperCase();
+ const {data:friendProfile,error}=await supabaseClient.from('cs_profiles')
+  .select('id,account_code').eq('account_code',code).maybeSingle();
+ if(error)throw error;
+ if(!friendProfile?.id)throw new Error('Profil Supabase teman belum ditemukan.');
+ const {error:insertError}=await supabaseClient.from('cs_post_friends').upsert({
+  owner_id:ownId,friend_id:friendProfile.id,
+  owner_account_code:String(CURRENT_USER_ID||'').toUpperCase(),
+  friend_account_code:code
+ },{onConflict:'owner_id,friend_id'});
+ if(insertError)throw insertError;
+}
+async function publishSocialPost(post){
+ await getVerifiedChatSession();
+ const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError)throw sessionError;
+ const ownId=sessionData?.session?.user?.id;
+ if(!ownId)throw new Error('Sesi Supabase tidak tersedia.');
+ const {error}=await supabaseClient.from('cs_social_posts').insert({
+  id:String(post.id),author_id:ownId,author_code:String(CURRENT_USER_ID||'').toUpperCase(),
+  author_name:String(profile.name||'Pengguna'),caption:String(post.caption||''),
+  image:String(post.image||''),created_at:new Date(post.createdAt||Date.now()).toISOString()
+ });
+ if(error)throw error;
 }
 function searchPosts(q){
  document.querySelectorAll('#feedPosts .post-card').forEach(card=>{
@@ -1465,9 +1842,38 @@ function renderAccount(){
  $('accountAvatar').textContent=(profile.name||'P').charAt(0).toUpperCase();
  $('profileBio').textContent=profile.bio||'Belum ada bio.';
  $('profileWa').textContent=profile.wa?'WhatsApp: '+profile.wa:'WhatsApp belum ditambahkan';
- $('myPosts').innerHTML=posts.filter(p=>p.author===(profile.name||'Pengguna')).map(p=>renderPost(p,true)).join('')
+ $('myPosts').innerHTML=posts.filter(p=>p.author===(profile.name||'Pengguna'))
+  .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(p=>renderPost(p,true)).join('')
   ||'<div class="card muted">Belum ada postingan.</div>';
  renderFeed();
+}
+function showAccountActivity(type){
+ // Hanya bagian daftar di bawah tab yang berubah; halaman Akun dan bagian atas tetap.
+ if(!['posts','like','comment','save'].includes(type))type='posts';
+ activeAccountActivity=type;
+ if(currentPageId!=='account')openPage('account','AKUN');
+ const heading=$('accountActivityHeading');
+ const labels={posts:'Postingan Saya',like:'Like Saya',comment:'Komen Saya',save:'Simpanan Saya'};
+ if(heading)heading.textContent=labels[type];
+ let list=[];
+ if(type==='posts'){
+  list=posts.filter(p=>p.author===(profile.name||'Pengguna'))
+   .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+ }else{
+  const timeKey={like:'likedAt',comment:'lastCommentAt',save:'savedAt'}[type];
+  list=(historyData[type]||[]).filter(item=>item&&typeof item==='object'&&item.id)
+   .map(item=>posts.find(p=>p&&p.id===item.id)||item)
+   .sort((a,b)=>Number(b[timeKey]||b.createdAt||0)-Number(a[timeKey]||a.createdAt||0));
+ }
+ $('myPosts').innerHTML=list.map(p=>renderPost(p,type==='posts')).join('')
+  ||`<div class="card muted">${type==='posts'?'Belum ada postingan.':type==='like'?'Belum ada postingan yang disukai.':type==='comment'?'Belum ada postingan yang dikomentari.':'Belum ada postingan yang disimpan.'}</div>`;
+ const createButton=document.querySelector('#account > button.primary');
+ if(createButton)createButton.style.display=type==='posts'?'':'none';
+ document.querySelectorAll('.account-activity-tabs button').forEach((button,index)=>{
+  const selected=['posts','like','comment','save'][index]===type;
+  button.classList.toggle('active',selected);
+  button.setAttribute('aria-pressed',selected?'true':'false');
+ });
 }
 function getHistoryPost(id){
  return posts.find(p=>p&&p.id===id)
@@ -1481,7 +1887,7 @@ function setHistoryEntry(type,post,enabled){
  const list=historyData[type]||(historyData[type]=[]);
  const index=list.findIndex(item=>item&&typeof item==='object'&&item.id===post.id);
  if(enabled){
-  if(index>=0)list[index]=makeHistoryEntry(post);
+  if(index>=0)list[index]={...list[index],...makeHistoryEntry(post)};
   else list.unshift(makeHistoryEntry(post));
  }else if(index>=0){list.splice(index,1);}
 }
@@ -1489,6 +1895,7 @@ function toggleLike(id){
  const post=getHistoryPost(id);if(!post)return;
  const wasLiked=(historyData.like||[]).some(x=>x&&x.id===id);
  setHistoryEntry('like',post,!wasLiked);
+ if(!wasLiked){const e=(historyData.like||[]).find(x=>x&&x.id===id);if(e&&typeof e==='object')e.likedAt=Date.now();}
  saveStore('cs_history',historyData);
  renderAccount();
  if(currentPageId==='history'&&activeHistoryType==='like')renderHistoryItems('like');
@@ -1497,6 +1904,7 @@ function toggleSave(id){
  const post=getHistoryPost(id);if(!post)return;
  const wasSaved=(historyData.save||[]).some(x=>x&&x.id===id);
  setHistoryEntry('save',post,!wasSaved);
+ if(!wasSaved){const e=(historyData.save||[]).find(x=>x&&x.id===id);if(e&&typeof e==='object')e.savedAt=Date.now();}
  saveStore('cs_history',historyData);
  renderAccount();
  if(currentPageId==='history'&&activeHistoryType==='save')renderHistoryItems('save');
@@ -1509,81 +1917,308 @@ function openHistory(type){
 }
 function renderHistoryItems(type){
  activeHistoryType=type;
- const data=(historyData[type]||[]).filter(p=>typeof p==='string'||(p&&p.id));
+ const data=(historyData[type]||[]).filter(p=>typeof p==='string'||(p&&p.id)).sort((a,b)=>{if(typeof a==='string')return 1;if(typeof b==='string')return -1;const ta=Number(type==='like'?(a.likedAt||a.createdAt||0):type==='save'?(a.savedAt||a.createdAt||0):(a.lastCommentAt||a.createdAt||0));const tb=Number(type==='like'?(b.likedAt||b.createdAt||0):type==='save'?(b.savedAt||b.createdAt||0):(b.lastCommentAt||b.createdAt||0));return tb-ta;});
  $('historyContent').innerHTML=data.map(item=>{
   if(typeof item==='string')return `<div class="card">${escapeHTML(item)}</div>`;
   const current=posts.find(p=>p&&p.id===item.id)||item;
   return renderPost(current,false);
  }).join('')||'<div class="card muted">Belum ada riwayat.</div>';
 }
-function deletePost(id){
+async function deletePost(id){
  if(!confirm('Hapus postingan ini?'))return;
- posts=posts.filter(p=>p.id!==id);
+ const removed=posts.find(p=>String(p.id)===String(id));
+ posts=posts.filter(p=>String(p.id)!==String(id));
  ['like','save','comment'].forEach(type=>{
   historyData[type]=(historyData[type]||[]).filter(x=>typeof x==='string'||x.id!==id);
  });
- saveStore('cs_posts',posts);
- saveStore('cs_history',historyData);
- renderAccount();
+ saveStore('cs_posts',posts);saveStore('cs_history',historyData);
+ if(removed?.remote||removed?.authorCode){
+  try{await getVerifiedChatSession();const {error}=await supabaseClient.from('cs_social_posts').delete().eq('id',String(id));if(error)throw error;}
+  catch(e){console.warn('Postingan server belum terhapus:',e);alert('Postingan di perangkat ini dihapus, tetapi penghapusan server gagal: '+(e?.message||e));}
+ }
+ renderAccount();renderFeed();
 }
 
 function openComments(id){
  currentCommentPost=id||'demo1';
- const p=posts.find(x=>x.id===currentCommentPost);
+ replyingToCommentId=null;
+ const p=posts.find(x=>String(x.id)===String(currentCommentPost));
  openPage('comments','KOMENTAR');
  $('commentPostPreview').innerHTML=p
-  ?`<b>${escapeHTML(p.author)}</b><p style="white-space:pre-wrap">${escapeHTML(p.caption||'')}</p>${p.image?`<img class="post-image" src="${p.image}" alt="Gambar postingan" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="post-image-fallback">Gambar tidak dapat dimuat pada perangkat ini.</div>`:''}`
+  ?`<b>${escapeHTML(p.author||'Pengguna')}</b><p style="white-space:pre-wrap">${escapeHTML(p.caption||'')}</p>${p.image?`<img class="post-image" src="${p.image}" alt="Gambar postingan" loading="eager" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="post-image-fallback">Gambar tidak dapat dimuat pada perangkat ini.</div>`:''}`
   :'<b>Postingan</b>';
+ cancelCommentReply();
  renderComments();
+ loadSharedComments(currentCommentPost);
+}
+async function loadSharedComments(postId){
+ if(!postId)return;
+ const requestedPost=String(postId);
+ remoteCommentsLoading=true;
+ try{
+  await getVerifiedChatSession();
+  const {data,error}=await supabaseClient.from('cs_social_comments')
+   .select('id,post_id,parent_comment_id,author_id,author_code,author_name,body,created_at')
+   .eq('post_id',requestedPost).order('created_at',{ascending:true});
+  if(error)throw error;
+  if(String(currentCommentPost)!==requestedPost)return;
+  remoteComments=(data||[]).map(c=>({id:c.id,postId:String(c.post_id),parentCommentId:c.parent_comment_id||null,authorId:c.author_id,authorCode:c.author_code||'',author:c.author_name||c.author_code||'Pengguna',text:c.body||'',createdAt:new Date(c.created_at).getTime(),remote:true}));
+  renderComments();
+ }catch(e){
+  console.warn('Komentar bersama belum berhasil dimuat:',e?.message||e);
+  renderComments();
+ }finally{remoteCommentsLoading=false;}
+}
+function setCommentReply(commentId){
+ const c=remoteComments.concat(comments).find(x=>String(x.id)===String(commentId));
+ if(!c)return;
+ replyingToCommentId=String(c.id);
+ $('commentReplyTargetName').textContent='Membalas '+(c.author||'Pengguna');
+ $('commentReplyTargetText').textContent=String(c.text||'').slice(0,180);
+ $('commentReplyTarget').classList.add('show');
+ $('commentInput').placeholder='Tulis balasan...';
+ $('commentInput').focus();
+}
+function cancelCommentReply(){
+ replyingToCommentId=null;
+ const target=$('commentReplyTarget');
+ if(target)target.classList.remove('show');
+ if($('commentInput'))$('commentInput').placeholder='Tulis komentar...';
 }
 function renderComments(){
- const list=comments.filter(c=>c.postId===currentCommentPost);
- $('commentList').innerHTML=list.map(c=>
-  `<div class="comment-item"><b>${escapeHTML(c.author||'Pengguna')}</b><div>${escapeHTML(c.text||'')}</div><div class="muted" style="margin-top:5px">${escapeHTML(formatDateTime(c.createdAt||Date.now()))}</div></div>`
- ).join('')||'<p class="muted">Belum ada komentar.</p>';
+ const all=[...remoteComments.filter(c=>String(c.postId)===String(currentCommentPost)),...comments.filter(c=>String(c.postId)===String(currentCommentPost)&&!remoteComments.some(r=>r.id&&c.id&&String(r.id)===String(c.id)))].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+ const top=all.filter(c=>!c.parentCommentId);
+ function one(c,isReply=false){
+  const replies=all.filter(r=>String(r.parentCommentId||'')===String(c.id));
+  return `<div class="comment-item ${isReply?'comment-reply-item':''}"><b>${escapeHTML(c.author||'Pengguna')}</b><div style="white-space:pre-wrap">${escapeHTML(c.text||'')}</div><div class="muted" style="margin-top:5px">${escapeHTML(formatDateTime(c.createdAt||Date.now()))}</div><div class="comment-tools"><button type="button" onclick="setCommentReply('${escapeHTML(c.id)}')">Balas</button></div>${!isReply&&replies.length?`<div class="comment-reply-list">${replies.map(r=>one(r,true)).join('')}</div>`:''}</div>`;
+ }
+ $('commentList').innerHTML=top.map(c=>one(c,false)).join('')||'<p class="muted">Belum ada komentar.</p>';
 }
-function addComment(){
+async function addComment(){
  const input=$('commentInput');
  const v=input.value.trim();
  if(!v)return;
- const post=getHistoryPost(currentCommentPost);
- comments.push({postId:currentCommentPost,author:profile.name||'Pengguna',text:v,createdAt:Date.now()});
- saveStore('cs_comments',comments);
- if(post){
-  const entry=makeHistoryEntry(post);entry.lastCommentAt=Date.now();
-  const list=historyData.comment||(historyData.comment=[]);
-  const existing=list.findIndex(x=>x&&typeof x==='object'&&x.id===post.id);
-  if(existing>=0)list.splice(existing,1);
-  list.unshift(entry);
-  saveStore('cs_history',historyData);
- }
+ const parentId=replyingToCommentId;
+ const postId=String(currentCommentPost);
+ const tempId='pending-comment-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ const optimistic={id:tempId,postId,parentCommentId:parentId||null,authorId:null,authorCode:String(CURRENT_USER_ID||'').toUpperCase(),author:String(profile.name||'Pengguna'),text:v,createdAt:Date.now(),remote:false,pending:true};
+ // Tampilkan komentar langsung tanpa menunggu server.
+ comments.push(optimistic);
  input.value='';
+ cancelCommentReply();
  renderComments();
+ try{
+  await getVerifiedChatSession();
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const ownId=sessionData?.session?.user?.id;
+  if(!ownId)throw new Error('Sesi Supabase tidak tersedia.');
+  const payload={post_id:postId,author_id:ownId,author_code:String(CURRENT_USER_ID||'').toUpperCase(),author_name:String(profile.name||'Pengguna'),body:v,created_at:new Date().toISOString()};
+  if(parentId)payload.parent_comment_id=parentId;
+  const {data,error}=await supabaseClient.from('cs_social_comments').insert(payload)
+   .select('id,post_id,parent_comment_id,author_id,author_code,author_name,body,created_at').single();
+  if(error)throw error;
+  comments=comments.filter(c=>String(c.id)!==tempId);
+  remoteComments.push({id:data.id,postId:String(data.post_id),parentCommentId:data.parent_comment_id||null,authorId:data.author_id,authorCode:data.author_code||'',author:data.author_name||'Pengguna',text:data.body||'',createdAt:new Date(data.created_at).getTime(),remote:true});
+  renderComments();
+ }catch(e){
+  console.error('Komentar/balasan belum berhasil disimpan bersama:',e);
+  comments=comments.filter(c=>String(c.id)!==tempId);
+  renderComments();
+  alert('Komentar atau balasan belum dapat disimpan. Periksa kolom parent_comment_id dan kebijakan SQL komentar.\n\n'+(e?.message||''));
+  return;
+ }
+ const post=getHistoryPost(postId);
+ if(post){const entry=makeHistoryEntry(post);entry.lastCommentAt=Date.now();const list=historyData.comment||(historyData.comment=[]);const existing=list.findIndex(x=>x&&typeof x==='object'&&String(x.id)===String(post.id));if(existing>=0)list.splice(existing,1);list.unshift(entry);saveStore('cs_history',historyData);}
  if(currentPageId==='history'&&activeHistoryType==='comment')renderHistoryItems('comment');
 }
 
-function createPost(){
+async function refreshSocialActivityCounts(postIds){
+ const ids=[...new Set((postIds||[]).map(x=>String(x||'')).filter(Boolean))];
+ if(!ids.length)return;
+ try{
+  await getVerifiedChatSession();
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const userId=sessionData?.session?.user?.id;
+  if(userId){
+   const [likesResult,savesResult]=await Promise.all([
+    supabaseClient.from('cs_social_post_likes').select('post_id,created_at').eq('user_id',userId),
+    supabaseClient.from('cs_social_post_saves').select('post_id,created_at').eq('user_id',userId)
+   ]);
+   if(likesResult.error)throw likesResult.error;
+   if(savesResult.error)throw savesResult.error;
+   for(const [kind,rows,timeKey] of [['like',likesResult.data||[],'likedAt'],['save',savesResult.data||[],'savedAt']]){
+    const serverIds=new Set(rows.map(row=>String(row.post_id)));
+    historyData[kind]=(historyData[kind]||[]).filter(item=>!item||!item.id||!ids.includes(String(item.id))||serverIds.has(String(item.id)));
+    for(const row of rows){
+     const post=getHistoryPost(String(row.post_id))||{id:String(row.post_id),author:'Pengguna',caption:'',createdAt:Date.now()};
+     setHistoryEntry(kind,post,true);
+     const entry=historyData[kind].find(item=>String(item.id)===String(row.post_id));
+     if(entry)entry[timeKey]=new Date(row.created_at).getTime();
+    }
+   }
+   saveStore('cs_history',historyData);
+  }
+  const {data,error}=await supabaseClient.rpc('cs_social_activity_counts',{p_post_ids:ids});
+  if(error)throw error;
+  (data||[]).forEach(row=>{remoteActivityCounts[String(row.post_id)]={like_count:Number(row.like_count)||0,save_count:Number(row.save_count)||0};});
+  renderFeedCards();
+  if(currentPageId==='account')showAccountActivity(activeAccountActivity||'posts');
+ }catch(e){console.warn('Jumlah suka/simpan belum berhasil dimuat:',e?.message||e);}
+}
+let activeAccountActivity='posts';
+async function toggleSocialActivity(id,type){
+ const table=type==='like'?'cs_social_post_likes':'cs_social_post_saves';
+ const historyType=type==='like'?'like':'save';
+ const post=getHistoryPost(id);if(!post)return;
+ const key=String(id);
+ const current=(historyData[historyType]||[]).some(x=>String(x.id)===key);
+ const previousCount={...(remoteActivityCounts[key]||{like_count:0,save_count:0})};
+ // Optimistic UI: ubah ikon, jumlah, dan riwayat langsung saat tombol ditekan.
+ setHistoryEntry(historyType,post,!current);
+ if(!current){const entry=(historyData[historyType]||[]).find(x=>String(x.id)===key);if(entry)entry[type==='like'?'likedAt':'savedAt']=Date.now();}
+ const countKey=type==='like'?'like_count':'save_count';
+ remoteActivityCounts[key]={...previousCount,[countKey]:Math.max(0,(Number(previousCount[countKey])||0)+(current?-1:1))};
+ saveStore('cs_history',historyData);
+ renderFeedCards();
+ if(currentPageId==='account')renderAccount();
+ if(currentPageId==='history'&&activeHistoryType===historyType)renderHistoryItems(historyType);
+ try{
+  await getVerifiedChatSession();
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const userId=sessionData?.session?.user?.id;
+  if(!userId)throw new Error('Sesi Supabase tidak tersedia.');
+  if(current){
+   const {error}=await supabaseClient.from(table).delete().eq('post_id',key).eq('user_id',userId);
+   if(error)throw error;
+  }else{
+   const payload={post_id:key,user_id:userId,user_code:String(CURRENT_USER_ID||'').toUpperCase(),user_name:String(profile.name||'Pengguna'),created_at:new Date().toISOString()};
+   const {error}=await supabaseClient.from(table).upsert(payload,{onConflict:'post_id,user_id'});
+   if(error)throw error;
+  }
+  // Sinkronisasi server berjalan setelah UI sudah berubah.
+  await refreshSocialActivityCounts([key]);
+  if(currentPageId==='account')renderAccount();
+  if(currentPageId==='history'&&activeHistoryType===historyType)renderHistoryItems(historyType);
+ }catch(e){
+  console.error('Aktivitas sosial gagal disimpan:',e);
+  // Jika server menolak, pulihkan UI agar tidak menampilkan status palsu.
+  setHistoryEntry(historyType,post,current);
+  remoteActivityCounts[key]=previousCount;
+  saveStore('cs_history',historyData);
+  renderFeedCards();
+  if(currentPageId==='account')renderAccount();
+  if(currentPageId==='history'&&activeHistoryType===historyType)renderHistoryItems(historyType);
+  alert('Suka/simpan belum berhasil disinkronkan. Periksa koneksi, sesi akun, dan kebijakan SQL.\n\n'+(e?.message||''));
+ }
+}
+
+function toggleLike(id){return toggleSocialActivity(id,'like');}
+function toggleSave(id){return toggleSocialActivity(id,'save');}
+// Tekan lama pada ikon di postingan sendiri untuk membuka daftar nama.
+// Tekan singkat tetap menjalankan aksi suka/simpan seperti biasa.
+const ownerActivityLongPressTimers={};
+const ownerActivityLongPressFired=new Set();
+function ownerActivityPressKey(postId,type){return String(postId)+':'+String(type);}
+function startOwnerActivityLongPress(event,postId,type){
+ if(currentPageId!=='account')return;
+ const key=ownerActivityPressKey(postId,type);
+ if(ownerActivityLongPressTimers[key])clearTimeout(ownerActivityLongPressTimers[key]);
+ ownerActivityLongPressFired.delete(key);
+ ownerActivityLongPressTimers[key]=setTimeout(()=>{
+  delete ownerActivityLongPressTimers[key];
+  ownerActivityLongPressFired.add(key);
+  toggleOwnerActivityDetails(postId,type);
+ },650);
+}
+function cancelOwnerActivityLongPress(postId,type){
+ const key=ownerActivityPressKey(postId,type);
+ if(ownerActivityLongPressTimers[key]){
+  clearTimeout(ownerActivityLongPressTimers[key]);
+  delete ownerActivityLongPressTimers[key];
+ }
+}
+function handleOwnerActivityIconClick(event,postId,type){
+ const key=ownerActivityPressKey(postId,type);
+ if(ownerActivityLongPressFired.has(key)){
+  ownerActivityLongPressFired.delete(key);
+  event.preventDefault();
+  event.stopPropagation();
+  return;
+ }
+ return toggleSocialActivity(postId,type);
+}
+async function toggleOwnerActivityDetails(postId,type){
+ const post=getHistoryPost(postId);
+ const own=post&&(String(post.authorCode||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase()||(!post.authorCode&&String(post.author||'')===String(profile.name||'') ));
+ if(!own){alert('Daftar nama hanya dapat dibuka oleh pemilik postingan.');return;}
+ const key=String(postId);
+ if(ownerActivityDetails[key]&&ownerActivityDetails[key].type===type){delete ownerActivityDetails[key];renderAccount();return;}
+ try{
+  await getVerifiedChatSession();
+  const table=type==='like'?'cs_social_post_likes':'cs_social_post_saves';
+  const {data,error}=await supabaseClient.from(table).select('user_id,user_code,user_name,created_at').eq('post_id',key).order('created_at',{ascending:false});
+  if(error)throw error;
+  ownerActivityDetails[key]={type,people:data||[]};
+  renderAccount();
+ }catch(e){
+  console.error('Daftar aktivitas pemilik gagal dimuat:',e);
+  alert('Daftar nama belum dapat dimuat. Pastikan kebijakan privasi SQL sudah dibuat.\n\n'+(e?.message||''));
+ }
+}
+async function compressPostImage(file,maxSide=1280,quality=0.72){
+ // Kompres foto sebelum disimpan lokal atau dikirim ke Supabase.
+ if(!file||!file.type||!file.type.startsWith('image/'))throw new Error('File yang dipilih bukan gambar.');
+ const objectUrl=URL.createObjectURL(file);
+ try{
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Gambar tidak dapat dibaca.'));img.src=objectUrl;});
+  const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+  const scale=Math.min(1,maxSide/Math.max(width,height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('Kompresi gambar tidak tersedia di perangkat ini.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let result=canvas.toDataURL('image/jpeg',quality);
+  if(result.length>2200000){
+   const smaller=document.createElement('canvas');
+   smaller.width=Math.max(1,Math.round(canvas.width*0.75));smaller.height=Math.max(1,Math.round(canvas.height*0.75));
+   const c2=smaller.getContext('2d');
+   if(c2){c2.fillStyle='#fff';c2.fillRect(0,0,smaller.width,smaller.height);c2.drawImage(canvas,0,0,smaller.width,smaller.height);result=smaller.toDataURL('image/jpeg',0.62);}
+  }
+  return result;
+ }finally{URL.revokeObjectURL(objectUrl);}
+}
+
+async function createPost(){
  const caption=$('postCaption').value.trim();
  const file=$('postImage').files[0];
  if(!caption&&!file){alert('Tambahkan teks atau gambar.');return}
- const savePostData=imageData=>{
-  posts.unshift({
-   id:makeId(),author:profile.name||'Pengguna',caption,
-   image:imageData||'',createdAt:Date.now()
-  });
-  saveStore('cs_posts',posts);
-  $('postCaption').value='';
-  $('postImage').value='';
-  renderAccount();
-  openPage('account','AKUN');
+ const savePostData=async imageData=>{
+  const post={id:makeId(),author:profile.name||'Pengguna',authorCode:String(CURRENT_USER_ID||'').toUpperCase(),caption,image:imageData||'',createdAt:Date.now()};
+  posts.unshift(post);saveStore('cs_posts',posts);
+  $('postCaption').value='';$('postImage').value='';
+  try{
+   await publishSocialPost(post);
+   await refreshRemotePosts();
+   alert('Postingan berhasil diterbitkan dan dapat dilihat oleh teman yang sudah terhubung dengan akunmu.');
+  }catch(e){
+   console.error('Postingan belum tersimpan ke server:',e);
+   alert('Postingan tersimpan di perangkat ini, tetapi belum dapat dibagikan ke teman karena sinkronisasi Supabase gagal. Pastikan SQL fitur postingan sudah dijalankan. Detail: '+(e?.message||e));
+  }
+  renderAccount();openPage('account','AKUN');
   document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='account'));
  };
  if(file){
-  const reader=new FileReader();
-  reader.onload=()=>savePostData(reader.result);
-  reader.onerror=()=>alert('Gambar tidak dapat dibaca.');
-  reader.readAsDataURL(file);
- }else savePostData('');
+  const publishButton=document.querySelector('#create .primary');
+  if(publishButton)publishButton.disabled=true;
+  try{await savePostData(await compressPostImage(file));}
+  catch(e){console.error('Kompresi gambar postingan gagal:',e);alert('Foto belum dapat diproses. Coba pilih foto lain atau kurangi ukuran foto. '+(e?.message||''));}
+  finally{if(publishButton)publishButton.disabled=false;}
+ }else await savePostData('');
 }
 
 function fillEdit(){
@@ -1600,7 +2235,8 @@ async function saveProfile(){
   name:$('editName').value.trim()||'Pengguna',
   bio:$('editBio').value.trim(),
   wa:$('editWa').value.trim(),
-  id:CURRENT_USER_ID
+  id:CURRENT_USER_ID,
+  accountType:currentAccountType()
  };
  posts=posts.map(p=>p.author==='Pengguna'?{...p,author:profile.name}:p);
  saveStore('cs_profile',profile);saveStore('cs_posts',posts);saveCurrentAccountToList();
@@ -1675,8 +2311,8 @@ async function runHomeSearch(){
    .from('cs_account_directory').select('auth_user_id,account_code,display_name,whatsapp,bio').limit(2000);
   if(!directoryRowsResult.error)(directoryRowsResult.data||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.auth_user_id}));
   const csRowsResult=await supabaseClient
-   .from('cs_profiles').select('id,account_code,display_name,whatsapp,bio').limit(2000);
-  if(!csRowsResult.error)(csRowsResult.data||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',authId:u.id}));
+   .from('cs_profiles').select('id,account_code,display_name,whatsapp,bio,account_type').limit(2000);
+  if(!csRowsResult.error)(csRowsResult.data||[]).forEach(u=>addUser({id:u.account_code,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:u.bio||'',accountType:u.account_type||'kurir',authId:u.id}));
   const profileRowsResult=await supabaseClient
    .from('profiles').select('id,public_id,display_name,whatsapp').limit(2000);
   if(!profileRowsResult.error)(profileRowsResult.data||[]).forEach(u=>addUser({id:u.public_id,name:u.display_name||'Pengguna',wa:u.whatsapp||'',bio:'',authId:u.id}));
@@ -1825,6 +2461,10 @@ function addFriend(id){
  renderChatList();
  searchFriends(friendSearchQuery);
  if($('homeSearchInput')&&String($('homeSearchInput').value||'').trim())runHomeSearch();
+ syncSocialFriendship(person.id).then(()=>refreshRemotePosts()).catch(e=>{
+  console.warn('Hubungan teman untuk postingan belum tersinkron:',e);
+  alert('Teman ditambahkan di perangkat ini, tetapi pengaturan agar postingan dapat terlihat lintas HP belum tersinkron ke Supabase. Jalankan SQL fitur postingan, lalu coba hapus dan tambahkan teman kembali. Detail: '+(e?.message||e));
+ });
  alert((person.name||'Akun')+' berhasil ditambahkan ke daftar teman.');
 }
 function openChatById(id){
@@ -1842,11 +2482,11 @@ function openChatById(id){
 function chatFromPost(name){
  const user=allKnownUsers().find(u=>u.name===name);
  if(!user){alert('Akun pembuat postingan belum tersedia di daftar akun.');return;}
- if(user.id!==CURRENT_USER_ID&&!friends.some(f=>f.id===user.id)){friends.push({...user});saveStore('cs_friends',friends);renderChatList();}
+ if(user.id!==CURRENT_USER_ID&&!friends.some(f=>f.id===user.id)){friends.push({...user});saveStore('cs_friends',friends);renderChatList();syncSocialFriendship(user.id).catch(e=>console.warn('Sinkronisasi teman postingan gagal:',e));}
  openChat(user.name,user.id);
 }
 function allKnownUsers(){
- const all=[{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||''},...remoteUsers,...userDirectory,...friends];
+ const all=[{name:profile.name||'Pengguna',id:CURRENT_USER_ID,wa:profile.wa||'',bio:profile.bio||'',accountType:currentAccountType()},...remoteUsers,...userDirectory,...friends];
  const unique=new Map();
  all.forEach(u=>{if(u&&u.id){const key=String(u.id);unique.set(key,{...(unique.get(key)||{}),...u,id:key});}});
  return [...unique.values()];
@@ -1876,7 +2516,8 @@ function renderGroups(){
  groupsData=readStore('cs_groups',[]).filter(g=>(g.ownerId||CURRENT_USER_ID)===CURRENT_USER_ID);
  $('groupDetails').classList.add('hidden');$('groupDirectory').classList.remove('hidden');
  $('groupCreateCard').classList.add('hidden');$('addGroupButton').classList.remove('hidden');
- $('groupDirectory').innerHTML=groupsData.length?`<div class="card"><b>Grup Saya</b>${groupsData.map(g=>`<div class="friend" style="cursor:pointer" onclick="openGroup('${escapeHTML(g.id)}')"><div style="min-width:0;flex:1"><b>${escapeHTML(g.name)}</b><div class="muted">${escapeHTML(g.reason||'Belum ada tujuan grup')}</div><div class="muted">${(g.members||[]).length} anggota</div></div><button class="soft" onclick="event.stopPropagation();openGroup('${escapeHTML(g.id)}')">Buka</button></div>`).join('')}</div>`:'<div class="card"><p class="muted">Belum ada grup. Tekan tombol + untuk membuat grup baru.</p></div>';
+ renderGroupsFromRemote();
+ refreshRemoteGroups();
  renderAboutApp();
 }
 function showCreateGroup(){
@@ -1890,28 +2531,114 @@ function renderGroupFriendPicker(){
  $('groupFriendPicker').innerHTML=friends.filter(f=>f.id!==CURRENT_USER_ID).map(f=>{const added=pendingGroupMembers.includes(f.id);return `<div class="friend"><div class="avatar">${escapeHTML((f.name||'?')[0])}</div><div style="flex:1;min-width:0"><b>${escapeHTML(f.name)}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div></div><button class="${added?'soft':'primary'}" onclick="toggleGroupMember('${escapeHTML(f.id)}')">${added?'Ditambahkan ✓':'Tambahkan'}</button></div>`}).join('')||'<p class="muted">Belum ada teman. Tambahkan teman melalui Tentang Aplikasi terlebih dahulu.</p>';
 }
 function toggleGroupMember(id){pendingGroupMembers=pendingGroupMembers.includes(id)?pendingGroupMembers.filter(x=>x!==id):[...pendingGroupMembers,id];renderGroupFriendPicker()}
-function createGroup(){
+async function createGroup(){
  const name=$('newGroupName').value.trim(),reason=$('newGroupReason').value.trim(),groupType=$('newGroupType')?.value||'free';
  if(!name){alert('Masukkan nama grup terlebih dahulu.');return;}
- groupsData=readStore('cs_groups',[]);const newGroup={id:makeId(),name,reason,type:groupType,ownerId:CURRENT_USER_ID,members:[...new Set([CURRENT_USER_ID,...pendingGroupMembers])],createdAt:Date.now(),businessOwnerCode:groupType==='business'?CURRENT_USER_ID:''};groupsData.push(newGroup);
- saveStore('cs_groups',groupsData);cancelCreateGroup();renderGroups();renderAboutApp();syncGroupToSupabase(newGroup);alert('Grup berhasil disimpan.');
+ const newGroup={id:makeId(),name,reason,type:groupType,ownerId:CURRENT_USER_ID,ownerType:currentAccountType(),members:[...new Set([CURRENT_USER_ID,...pendingGroupMembers])],createdAt:Date.now(),businessOwnerCode:groupType==='business'?CURRENT_USER_ID:''};
+ const button=$('groupCreateCard')?.querySelector('button.primary');if(button)button.disabled=true;
+ try{
+  const saved=await syncGroupToSupabase(newGroup);
+  cancelCreateGroup();await renderGroups();renderAboutApp();
+  alert('Grup berhasil dibuat dan disimpan di Supabase. Anggota grup dapat melihatnya setelah membuka halaman Grup.');
+  openGroup(saved.id);
+ }catch(e){
+  console.error('Pembuatan grup Supabase gagal:',e);
+  alert('Grup belum berhasil dibuat di Supabase. Tidak ada grup yang disimpan hanya secara lokal agar anggota lain tidak kehilangan akses. '+(e?.message||String(e))+'\nPastikan SQL fitur grup sudah dijalankan dan setiap anggota memiliki profil Supabase.');
+ }finally{if(button)button.disabled=false;}
+}
+function openCurrentGroupDetailsFromHeader(){if(!String(currentChat||'').startsWith('group:'))return;const id=String(currentChat).slice(6);$('chatScreen').classList.add('hidden');$('normalHeader').classList.remove('hidden');$('normalMain').classList.remove('hidden');openPage('groups','GRUP',true);openGroup(id);}
+async function addFriendToExistingGroup(groupId,accountCode){
+ const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(groupId))||remoteGroups.find(x=>String(x.id)===String(groupId));
+ if(!g){alert('Grup tidak ditemukan.');return;}
+ if((g.members||[]).some(x=>String(x).toUpperCase()===String(accountCode).toUpperCase())){alert('Teman ini sudah menjadi anggota grup.');return;}
+ try{
+  await getVerifiedChatSession();
+  const target=await getGroupAccountUuid(accountCode);
+  const {error}=await supabaseClient.from('cs_conversation_members').insert({conversation_id:String(groupId),user_id:String(target.id),role:'member'});
+  if(error)throw error;
+  await refreshRemoteGroups();
+  const refreshed=remoteGroups.find(x=>String(x.id)===String(groupId));
+  if(refreshed)openGroup(groupId);else openGroup(groupId);
+  alert('Teman berhasil ditambahkan ke grup.');
+ }catch(e){console.error('Gagal menambahkan anggota grup:',e);alert('Teman belum berhasil ditambahkan. Supabase mungkin menolak penambahan anggota berdasarkan kebijakan RLS atau struktur tabel. '+(e?.message||String(e)));}
 }
 function openGroup(id){
- const openedFromDirectory=directoryGroupView;
- directoryGroupView=false;
+ const openedFromDirectory=directoryGroupView;directoryGroupView=false;
  $('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('bottomNav').style.visibility='visible';$('bottomNav').style.opacity='1';$('bottomNav').style.pointerEvents='auto';
- document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='groups'));
- const g=readStore('cs_groups',[]).find(x=>x.id===id)||remoteGroups.find(x=>x.id===id);if(!g)return;
- activeGroupId=id;const users=allKnownUsers();
- const isOwner=(g.ownerId||CURRENT_USER_ID)===CURRENT_USER_ID;
+ const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(id))||remoteGroups.find(x=>String(x.id)===String(id));if(!g){refreshRemoteGroups().then(()=>{const found=remoteGroups.find(x=>String(x.id)===String(id));if(found)openGroup(id);});return;}
+ activeGroupId=id;const users=allKnownUsers();const isOwner=String(g.ownerId||'').toUpperCase()===String(CURRENT_USER_ID).toUpperCase();
  $('groupDirectory').classList.add('hidden');$('groupCreateCard').classList.add('hidden');$('addGroupButton').classList.add('hidden');$('groupDetails').classList.remove('hidden');
- $('groupDetails').innerHTML=`<button class="soft" onclick="goBack()">← Kembali</button><div class="card"><h3 style="margin-top:0">${escapeHTML(g.name)}</h3><p class="muted">${escapeHTML(g.reason||'Belum ada alasan atau tujuan grup.')}</p><p><b>Jenis grup:</b> ${g.type==='business'?'Grup untuk Usaha':'Grup Bebas'}</p>${g.type==='business'?`<p class="muted">Jualan otomatis mengikuti usaha yang dimiliki pembuat grup (${escapeHTML(g.businessOwnerCode||g.ownerId||'')}).</p><button class="primary" style="width:100%;margin-bottom:10px" onclick="openGroupBusiness('${escapeHTML(g.id)}')">Lihat Jualan</button>`:''}<div class="row spread"><b>Anggota grup (${(g.members||[]).length})</b>${isOwner&&!openedFromDirectory?`<button class="primary" onclick="openGroupChat('${escapeHTML(g.id)}')">Chat Grup</button>`:''}</div>${!isOwner?'<p class="muted">Kamu dapat melihat informasi dan anggota grup ini, tetapi hanya pemilik grup yang dapat membuka percakapan grup.</p>':''}${(g.members||[]).map(mid=>{const u=users.find(x=>x.id===mid)||friends.find(x=>x.id===mid)||{name:'Pengguna',id:mid};const isFriend=friends.some(f=>f.id===u.id);return `<div class="friend"><div class="avatar">${escapeHTML((u.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name)}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div>${u.id===CURRENT_USER_ID?'':isFriend?`<button class="soft" onclick="openChatById('${escapeHTML(u.id)}')">Chat</button>`:`<button class="primary" onclick="addFriend('${escapeHTML(u.id)}')">Tambah jadi teman</button>`}</div>`}).join('')||'<p class="muted">Belum ada anggota grup.</p>'}</div>`;
+ $('groupDetails').innerHTML=`<button class="soft" onclick="goBack()">← Kembali</button><div class="card"><h3 style="margin-top:0">${escapeHTML(g.name)}</h3><div class="muted" style="font-size:12px;margin-bottom:8px">Nomor grup: ${escapeHTML(g.id)}</div><p class="muted">${escapeHTML(g.reason||'Belum ada alasan atau tujuan grup.')}</p><p><b>Jenis grup:</b> ${g.type==='business'?'Grup untuk Usaha':'Grup Bebas'}</p>${['penjual','kurir'].includes(String(g.ownerType||((g.ownerId||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase()?currentAccountType():'')).toLowerCase())?`<button class="primary" style="width:100%;margin:10px 0" onclick="openGroupBusiness('${escapeHTML(g.id)}')">Mulai Memesan</button>`:''}<div class="row spread"><b>Anggota grup (${(g.members||[]).length})</b><button class="primary" onclick="openGroupChat('${escapeHTML(g.id)}')">Chat Grup</button></div>${(g.members||[]).map(mid=>{const u=users.find(x=>String(x.id).toUpperCase()===String(mid).toUpperCase())||{name:'Pengguna',id:mid};const isFriend=friends.some(f=>f.id===u.id);return `<div class="friend"><div class="avatar">${escapeHTML((u.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${escapeHTML(u.name)}</b><div class="muted">ID akun: ${escapeHTML(u.id)}</div></div>${u.id===CURRENT_USER_ID?'':isFriend?`<button class="soft" onclick="openChatById('${escapeHTML(u.id)}')">Chat</button>`:`<button class="primary" onclick="addFriend('${escapeHTML(u.id)}')">Tambah jadi teman</button>`}</div>`}).join('')||'<p class="muted">Belum ada anggota grup.</p>'}<hr style="border:0;border-top:1px solid #e0e9f3;margin:16px 0"><div class="row spread"><b>Tambah Teman</b><span class="muted" style="font-size:12px">Teman akun Anda</span></div><p class="muted">Pilih teman yang sudah ada di akun Anda untuk menambahkannya ke grup.</p>${friends.filter(f=>f.id!==CURRENT_USER_ID&&!(g.members||[]).some(mid=>String(mid).toUpperCase()===String(f.id).toUpperCase())).map(f=>`<div class="friend"><div class="avatar">${escapeHTML((f.name||'?')[0])}</div><div style="min-width:0;flex:1"><b>${escapeHTML(f.name)}</b><div class="muted">ID akun: ${escapeHTML(f.id)}</div></div><button class="primary" onclick="addFriendToExistingGroup('${escapeHTML(g.id)}','${escapeHTML(f.id)}')">Tambahkan</button></div>`).join('')||'<p class="muted">Semua teman yang ada di akun Anda sudah bergabung di grup ini.</p>'}</div>`;
 }
-function openGroupChat(id){
- const g=readStore('cs_groups',[]).find(x=>x.id===id);if(!g)return;
+async function resolveRemoteGroupId(id, localGroup=null){
+ const value=String(id||'');
+ // UUID database asli harus dipakai sebagai conversation_id, bukan ID lokal seperti p.../timestamp.
+ if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))return value;
+ await refreshRemoteGroups();
+ let match=remoteGroups.find(g=>String(g.id)===value);
+ const candidate=localGroup||readStore('cs_groups',[]).find(x=>String(x.id)===value);
+ if(!match&&candidate){
+  const title=String(candidate.name||'').trim().toLowerCase();
+  const members=new Set((candidate.members||[]).map(x=>String(x).toUpperCase()));
+  match=remoteGroups.find(g=>String(g.name||'').trim().toLowerCase()===title &&
+    (String(g.ownerId||'').toUpperCase()===String(candidate.ownerId||'').toUpperCase() ||
+     (g.members||[]).some(m=>members.has(String(m).toUpperCase()))));
+ }
+ if(!match&&candidate){
+  // Migrasikan grup lokal lama otomatis hanya jika pengguna yang sedang login adalah pemiliknya.
+  // Anggota biasa tidak boleh membuat salinan grup baru karena itu akan memecah percakapan.
+  const isLocalOwner=String(candidate.ownerId||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase();
+  if(isLocalOwner){
+   const migrated=await syncGroupToSupabase(candidate);
+   match={...migrated,id:String(migrated.id),remote:true};
+  }
+ }
+ if(!match)throw new Error('Grup ini masih tersimpan lokal dan belum terdaftar di Supabase. Jika Anda anggota biasa, minta pemilik grup membuat grup server baru dan menambahkan akun Anda.');
+ // Simpan UUID server untuk mengganti ID lokal yang lama.
+ if(candidate){
+  const list=readStore('cs_groups',[]).filter(x=>String(x.id)!==String(candidate.id)&&String(x.id)!==String(match.id));
+  list.push({...candidate,...match,id:String(match.id),remote:true});saveStore('cs_groups',list);
+ }
+ return String(match.id);
+}
+let groupOpenRequestToken=0;
+async function openGroupChat(id){
+ const openToken=++groupOpenRequestToken;
+ // Kosongkan tampilan pesan seketika saat berpindah grup supaya pesan grup lama
+ // tidak terlihat selama permintaan Supabase untuk grup baru masih berjalan.
+ const messagesHost=$('messages');
+ if(messagesHost)messagesHost.innerHTML='<div class="muted" style="text-align:center;padding:24px 12px">Memuat pesan grup...</div>';
+ let g=readStore('cs_groups',[]).find(x=>String(x.id)===String(id))||remoteGroups.find(x=>String(x.id)===String(id));
+ if(!g){await refreshRemoteGroups();if(openToken!==groupOpenRequestToken)return;g=remoteGroups.find(x=>String(x.id)===String(id));}
+ if(!g){if(openToken===groupOpenRequestToken)alert('Grup belum ditemukan di Supabase.');return;}
+ try{const canonicalId=await resolveRemoteGroupId(id,g);if(openToken!==groupOpenRequestToken)return;g=remoteGroups.find(x=>String(x.id)===canonicalId)||g;id=canonicalId;await getVerifiedChatSession();if(openToken!==groupOpenRequestToken)return;}catch(e){if(openToken===groupOpenRequestToken)alert('Grup belum bisa dibuka. '+(e?.message||String(e)));return;}
  if($('chatScreen').classList.contains('hidden'))pageHistory.push({id:currentPageId,title:pageTitles[currentPageId]||$('pageTitle').textContent});
- currentChat='group:'+id;currentChatFriendId='';activeGroupId=id;$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent=(g.type==='business'?'Grup untuk Usaha':'Grup Bebas')+' · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display=g.type==='business'?'':'none';
- $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');$('bottomNav').style.display='flex';$('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';renderMessages();
+ currentChat='group:'+id;currentChatFriendId='';activeGroupId=id;$('chatFriendName').textContent=g.name;$('chatProfileName').textContent=g.name;$('chatProfileId').textContent=(g.type==='business'?'Grup untuk Usaha':'Grup Bebas')+' · '+(g.members||[]).length+' anggota';$('chatProfileWa').textContent=g.reason||'Percakapan grup';const salesBtn=document.querySelector('.sales-button');const groupOwnerType=String(g.ownerType||((String(g.ownerId||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase())?currentAccountType():'')).toLowerCase();if(salesBtn)salesBtn.style.display=['penjual','kurir'].includes(groupOwnerType)?'':'none';
+ $('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');$('chatScreen').classList.remove('hidden');$('messageInput').value='';$('messageInput').style.height='auto';
+ // Buat area kosong untuk grup yang dipilih; jangan render cache grup lain.
+ if(messagesHost)messagesHost.innerHTML='<div class="muted" style="text-align:center;padding:24px 12px">Memuat pesan grup...</div>';
+ await refreshRemoteGroupMessages(String(id),true);
+ if(openToken!==groupOpenRequestToken||currentChat!=='group:'+String(id))return;
+ subscribeToRemoteMessages('group:'+String(id),String(id));ensureGroupReactionRealtime(String(id));renderMessages();loadGroupMessageReactions(String(id),false);
+}
+async function refreshRemoteGroupMessages(groupId,quiet=false){
+ const chatId='group:'+String(groupId);if(remoteMessageRefreshInProgress[chatId])return;remoteMessageRefreshInProgress[chatId]=true;
+ try{
+  await getVerifiedChatSession();
+  const {data,error}=await supabaseClient.from('cs_messages').select('id,conversation_id,sender_id,body,message_type,attachment_url,created_at,deleted_at').eq('conversation_id',String(groupId)).is('deleted_at',null).order('created_at',{ascending:true});
+  if(error)throw error;
+  const ids=[...new Set((data||[]).map(m=>String(m.sender_id)))];let people=[];
+  if(ids.length){const result=await supabaseClient.from('cs_profiles').select('id,account_code,display_name').in('id',ids);if(result.error)throw result.error;people=result.data||[];}
+  const byUuid=new Map(people.map(p=>[String(p.id),p]));
+  messagesByFriend[chatId]=(data||[]).map(m=>{const person=byUuid.get(String(m.sender_id));const mine=String(m.sender_id)===String(supabaseAuthUser.id);return {id:m.id,text:m.body||'',mine,senderId:String(m.sender_id),author:mine?(profile.name||'Saya'):(person?.display_name||person?.account_code||'Anggota grup'),createdAt:m.created_at,messageType:m.message_type,attachmentUrl:m.attachment_url};});
+  saveStore('cs_messages',messagesByFriend);
+  const group=remoteGroups.find(g=>String(g.id)===String(groupId));if(group&&data?.length)group.lastActivity=new Date(data[data.length-1].created_at).getTime();
+  if(currentChat===chatId&&!$('chatScreen').classList.contains('hidden'))renderMessages();
+  if(currentChat===chatId)await loadGroupMessageReactions(groupId,true);
+  if(currentChat===chatId)await markConversationRead(groupId);
+  renderGroupsFromRemote();
+ }catch(e){console.warn('Pesan grup belum dapat dimuat:',e);if(!quiet&&currentChat===chatId)alert('Pesan grup belum dapat dimuat dari Supabase: '+(e?.message||String(e)));}
+ finally{remoteMessageRefreshInProgress[chatId]=false;}
 }
 async function copyAppLink(){
  const baseLink=window.location.href.split('#')[0].split('?')[0];
@@ -2044,7 +2771,8 @@ function openChat(name,friendId=null){
  $('chatFriendName').textContent=name;
  $('chatProfileName').textContent=name;
  $('chatProfileId').textContent='ID akun: '+friend.id;
- $('chatProfileWa').textContent='WhatsApp: '+(friend.wa||'belum ditambahkan');const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display='';
+ $('chatProfileWa').textContent='WhatsApp: '+(friend.wa||'belum ditambahkan');const salesBtn=document.querySelector('.sales-button');if(salesBtn)salesBtn.style.display=String(friend.accountType||friend.account_type||'').toLowerCase()==='pelanggan'?'none':'';
+ if(salesBtn&&friend.id){getAccountTypeByCode(friend.id).then(type=>{if(String(currentChatFriendId||'')===String(friend.id))salesBtn.style.display=type==='pelanggan'?'none':'';}).catch(()=>{});}
  $('normalHeader').classList.add('hidden');
  $('normalMain').classList.add('hidden');
  $('bottomNav').classList.remove('hidden');
@@ -2061,6 +2789,7 @@ function openChat(name,friendId=null){
 // Katalog Tempat Belanja disimpan di Supabase, bukan hanya localStorage.
 let myShoppingPlaces=[];
 let selectedSalesOwnerCode='';
+let selectedSalesOwnerType='kurir';
 let selectedSalesPlaceId='';
 let currentSalesPlace=null;
 let editingShoppingPlaceId='';
@@ -2079,10 +2808,16 @@ function formatRupiah(value){
 function createShoppingId(){
  return 'shop_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);
 }
+function createBusinessCode(){return String(Math.floor(1000+Math.random()*9000));}
+function clonePartnerMenus(menus){return (Array.isArray(menus)?menus:[]).map(menu=>({...menu,id:createShoppingId(),variants:Array.isArray(menu.variants)?menu.variants.map(v=>({...v})):[]}));}
+async function findPartnerPlaceByCode(code){
+ const {data,error}=await supabaseClient.from('cs_shopping_places').select('id,owner_id,owner_account_code,name,business_code,menus').eq('business_code',code).maybeSingle();
+ if(error)throw error;return data||null;
+}
 async function fetchShoppingPlaces(ownerCode){
  await initSupabase();
  const {data,error}=await supabaseClient.from('cs_shopping_places')
-  .select('id,owner_id,owner_account_code,name,region_name,menus,receiver_account_code,created_at,updated_at')
+  .select('id,owner_id,owner_account_code,name,region_name,menus,receiver_account_code,business_code,created_at,updated_at')
   .eq('owner_account_code',String(ownerCode||'').trim().toUpperCase())
   .order('created_at',{ascending:true});
  if(error)throw error;
@@ -2095,7 +2830,7 @@ async function loadMyShoppingPlaces(){
   await initSupabase();
   myShoppingPlaces=await fetchShoppingPlaces(CURRENT_USER_ID);
   renderMyShoppingPlaces();
-  fillShoppingPlaceSelect();
+  fillShoppingPlaceSelect();updateRoleInterface();
   shoppingStatus('shoppingPlaceStatus','Data tersambung ke Supabase.');
  }catch(e){
   if(host)host.innerHTML='<div class="card muted">Tempat belanja belum dapat dimuat dari Supabase: '+escapeHTML(e?.message||String(e))+'</div>';
@@ -2108,12 +2843,16 @@ function hideShoppingEditors(){
  if(menuEditor)menuEditor.classList.add('hidden');
 }
 function showShoppingPlaceForm(){
+ if(currentAccountType()==='pelanggan'){alert('Akun Pelanggan tidak dapat menambahkan tempat usaha.');return;}
+ if(currentAccountType()==='penjual'&&!editingShoppingPlaceId&&myShoppingPlaces.length>=1){alert('Akun Penjual hanya boleh memiliki satu tempat jualan. Edit tempat jualan yang sudah ada jika ingin mengubahnya.');return;}
  hideShoppingEditors();
  editingShoppingPlaceId='';
  $('shoppingPlaceEditorTitle').textContent='Tambah Usaha';
  $('shoppingPlaceName').value='';
  $('shoppingPlaceRegion').value='';
  $('shoppingPlaceReceiver').value='';
+ $('partnerPlaceCode').value='';
+ $('partnerPlaceCodeWrap').style.display=currentAccountType()==='kurir'?'':'none';
  $('shoppingPlaceEditor').classList.remove('hidden');
  $('shoppingPlaceName').focus();
 }
@@ -2128,10 +2867,14 @@ function manageShoppingMenus(id){
 }
 function renderMyShoppingPlaces(){
  const host=$('myShoppingPlaces');if(!host)return;
+ if(currentAccountType()==='pelanggan'){host.innerHTML='<div class="card muted">Akun Pelanggan tidak memiliki fitur Atur Usaha.</div>';updateRoleInterface();return;}
  host.innerHTML=myShoppingPlaces.map(place=>`<div class="card">
-  <div class="row spread" style="gap:10px;flex-wrap:wrap"><b style="min-width:0;flex:1">${escapeHTML(place.name||'Usaha')}</b></div><div class="muted" style="margin-top:5px">Wilayah: ${escapeHTML(place.region_name||'Belum diisi')}</div>
+  <div class="row spread" style="gap:10px;flex-wrap:wrap"><b style="min-width:0;flex:1">${escapeHTML(place.name||'Usaha')}</b></div><div class="muted" style="margin-top:5px">Kode tempat usaha: <b>${escapeHTML(place.business_code||'Belum tersedia')}</b></div><div class="muted" style="margin-top:5px">Wilayah: ${escapeHTML(place.region_name||'Belum diisi')}</div>
   <div class="row" style="gap:7px;margin-top:12px;flex-wrap:wrap"><button class="soft" onclick="editShoppingPlace('${escapeHTML(place.id)}')">Edit Nama & Wilayah</button><button class="soft" onclick="deleteShoppingPlace('${escapeHTML(place.id)}')">Hapus Usaha</button><button class="primary" onclick="manageShoppingMenus('${escapeHTML(place.id)}')">Kelola Usaha</button></div>
  </div>`).join('')||'<div class="card muted">Belum ada tempat usaha. Tekan “Tambah Usaha” untuk menambahkan tempat pertama, misalnya Royal.</div>';
+ const addPlaceButton=document.querySelector('#business button[onclick="showShoppingPlaceForm()"]');
+ if(addPlaceButton)addPlaceButton.style.display=currentAccountType()==='penjual'&&myShoppingPlaces.length>=1?'none':'';
+ updateRoleInterface();
 }
 function renderBusinessManagePage(){
  const host=$('businessManageContent');if(!host)return;
@@ -2164,8 +2907,12 @@ function fillShoppingPlaceSelect(){
 async function saveShoppingPlace(){
  const name=$('shoppingPlaceName').value.trim();
  const regionName=String($('shoppingPlaceRegion')?.value||'').trim();
- const receiverCode=$('shoppingPlaceReceiver').value.trim().toUpperCase();
+ const receiverCode=currentAccountType()==='penjual'?'':$('shoppingPlaceReceiver').value.trim().toUpperCase();
+ const partnerCode=!editingShoppingPlaceId&&currentAccountType()==='kurir'?String($('partnerPlaceCode')?.value||'').trim():'';
+ if(currentAccountType()==='pelanggan'){shoppingStatus('shoppingPlaceStatus','Akun Pelanggan tidak dapat menambahkan tempat usaha.');return;}
+ if(currentAccountType()==='penjual'&&!editingShoppingPlaceId&&myShoppingPlaces.length>=1){shoppingStatus('shoppingPlaceStatus','Akun Penjual hanya boleh memiliki satu tempat jualan.');return;}
  if(!name){shoppingStatus('shoppingPlaceStatus','Nama tempat belanja wajib diisi.');return;}
+ if(partnerCode&&!/^\d{4}$/.test(partnerCode)){shoppingStatus('shoppingPlaceStatus','Kode tempat usaha mitra harus tepat 4 digit.');return;}
  if(receiverCode && !/^(?:D-\d{5}|RSI-\d{6})$/.test(receiverCode)){shoppingStatus('shoppingPlaceStatus','Format ID penerima harus seperti D-48217.');return;}
  try{
   await getVerifiedChatSession();
@@ -2179,7 +2926,14 @@ async function saveShoppingPlace(){
   }
   const wasEditing=Boolean(editingShoppingPlaceId);
   const savedPlaceId=wasEditing?editingShoppingPlaceId:createShoppingId();
-  const payload={name,region_name:regionName||null,menus:[],owner_id:authId,receiver_account_code:receiverCode||null};
+  let importedMenus=[];
+  if(partnerCode){
+   const partner=await findPartnerPlaceByCode(partnerCode);
+   if(!partner)throw new Error('Kode tempat usaha '+partnerCode+' tidak ditemukan. Periksa kembali kode 4 digit mitra.');
+   if(String(partner.owner_account_code||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase())throw new Error('Kode tersebut milik tempat usaha Anda sendiri. Masukkan kode milik mitra.');
+   importedMenus=clonePartnerMenus(partner.menus);
+  }
+  const payload={name,region_name:regionName||null,menus:wasEditing?[]:importedMenus,owner_id:authId,receiver_account_code:receiverCode||null};
   if(wasEditing){
    const old=myShoppingPlaces.find(p=>p.id===savedPlaceId);
    if(!old)throw new Error('Tempat belanja yang diedit tidak ditemukan.');
@@ -2188,18 +2942,24 @@ async function saveShoppingPlace(){
    if(error)throw error;
   }else{
    payload.id=savedPlaceId;
-   const {error}=await supabaseClient.from('cs_shopping_places').insert(payload);
-   if(error)throw error;
+   let inserted=false,lastInsertError=null;
+   for(let attempt=0;attempt<8&&!inserted;attempt++){
+    payload.business_code=createBusinessCode();
+    const {error}=await supabaseClient.from('cs_shopping_places').insert(payload);
+    if(!error)inserted=true;else{lastInsertError=error;if(!/duplicate|unique/i.test(String(error.message||'')))throw error;}
+   }
+   if(!inserted)throw lastInsertError||new Error('Gagal membuat kode tempat usaha. Coba lagi.');
   }
   editingShoppingPlaceId='';
   $('shoppingPlaceName').value='';
   $('shoppingPlaceRegion').value='';
   $('shoppingPlaceReceiver').value='';
+  $('partnerPlaceCode').value='';
   $('shoppingPlaceEditor').classList.add('hidden');
   await loadMyShoppingPlaces();
   const savedPlace=myShoppingPlaces.find(p=>String(p.id)===String(savedPlaceId));
   if(savedPlace){
-   shoppingStatus('shoppingPlaceStatus','Tempat usaha berhasil disimpan. Tekan “Kelola Usaha” untuk menambahkan menu.');
+   shoppingStatus('shoppingPlaceStatus',partnerCode?'Tempat usaha berhasil dibuat. Menu dan varian mitra sudah disalin. Kode usaha Anda: '+(savedPlace.business_code||'lihat daftar usaha')+'.':'Tempat usaha berhasil disimpan. Kode usaha Anda: '+(savedPlace.business_code||'lihat daftar usaha')+'. Tekan “Kelola Usaha” untuk menambahkan menu.');
   }else{
    shoppingStatus('shoppingPlaceStatus','Tempat usaha berhasil disimpan, tetapi daftar belum termuat ulang. Tekan Kelola Menu pada tempat usaha yang muncul setelah data dimuat.');
   }
@@ -2208,10 +2968,10 @@ async function saveShoppingPlace(){
 function editShoppingPlace(id){
  const p=myShoppingPlaces.find(x=>x.id===id);if(!p)return;
  hideShoppingEditors();editingShoppingPlaceId=id;$('shoppingPlaceEditorTitle').textContent='Edit Usaha';$('shoppingPlaceName').value=p.name||'';$('shoppingPlaceRegion').value=p.region_name||'';$('shoppingPlaceReceiver').value=p.receiver_account_code||'';
- $('shoppingPlaceEditor').classList.remove('hidden');$('shoppingPlaceName').focus();$('shoppingPlaceEditor').scrollIntoView({behavior:'smooth',block:'start'});
+ $('partnerPlaceCode').value='';$('partnerPlaceCodeWrap').style.display='none';$('shoppingPlaceEditor').classList.remove('hidden');$('shoppingPlaceName').focus();$('shoppingPlaceEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelShoppingPlaceEdit(){
- editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceRegion').value='';$('shoppingPlaceReceiver').value='';$('shoppingPlaceEditor').classList.add('hidden');
+ editingShoppingPlaceId='';$('shoppingPlaceName').value='';$('shoppingPlaceRegion').value='';$('shoppingPlaceReceiver').value='';$('partnerPlaceCode').value='';$('shoppingPlaceEditor').classList.add('hidden');
 }
 async function deleteShoppingPlace(id){
  if(!confirm('Hapus usaha ini beserta seluruh menu dan semua variannya? Tindakan ini tidak dapat dibatalkan.'))return;
@@ -2418,7 +3178,7 @@ function salesCartTotal(){return salesCart.reduce((n,x)=>n+(Number(x.price)||0)*
 function renderSalesPlaces(places,ownerName='Pemilik usaha',backButton=''){
  // Pencarian semua jualan ditampilkan paling atas; daftar tempat jualan milik akun berada di bawahnya.
  const cards=(Array.isArray(places)?places:[]).map(p=>`<button class="setting" style="width:100%" onclick="openSalesPlace('${escapeHTML(p.id)}')"><span class="setting-icon">🛍</span><span style="flex:1;min-width:0;text-align:left"><b>${escapeHTML(p.name||'Tempat usaha')}</b><div class="muted">${(p.menus||[]).length} menu</div></span><span>›</span></button>`).join('');
- $('salesPlacesContent').innerHTML=`${backButton}<div class="card"><b>Pencarian semua jualan</b><input id="salesGlobalSearchInput" type="search" placeholder="Cari warung, mitra usaha, jualan, menu, atau varian" autocomplete="off" style="width:100%;padding:12px;border:1px solid #dce6f2;border-radius:10px;margin:10px 0 8px" oninput="renderGlobalSalesSearch(this.value)"><div class="muted">Hasil yang cocok muncul langsung saat kamu mengetik. Kamu bisa memilih menu dari beberapa kedai dan mengirim semuanya melalui keranjang.</div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart(event)">🛒 Keranjang (<span id="globalSalesCartCount">${salesCartCount()}</span>) · ${formatRupiah(salesCartTotal())}</button></div><div id="globalSalesSearchResults"></div><div class="card"><b>Semua tempat jualan milik ${escapeHTML(ownerName)}</b><div class="muted" style="margin-top:5px">Semua tempat jualan yang tersedia di akun ini tetap tampil di bawah. Tekan salah satu nama untuk melihat menu lengkapnya.</div>${cards||'<div class="muted" style="margin-top:10px">Akun ini belum menambahkan tempat jualan.</div>'}</div>`;
+ $('salesPlacesContent').innerHTML=`${backButton}<div class="card"><b>Pencarian semua jualan</b><input id="salesGlobalSearchInput" type="search" placeholder="Cari warung, mitra usaha, jualan, menu, atau varian" autocomplete="off" style="width:100%;padding:12px;border:1px solid #dce6f2;border-radius:10px;margin:10px 0 8px" oninput="renderGlobalSalesSearch(this.value)"><div class="muted">Hasil yang cocok muncul langsung saat kamu mengetik. Kamu bisa memilih menu dari beberapa kedai dan mengirim semuanya melalui keranjang.</div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart()">🛒 Keranjang (<span id="globalSalesCartCount">${salesCartCount()}</span>) · ${formatRupiah(salesCartTotal())}</button></div><div id="globalSalesSearchResults"></div><div class="card"><b>Semua tempat jualan milik ${escapeHTML(ownerName)}</b><div class="muted" style="margin-top:5px">Semua tempat jualan yang tersedia di akun ini tetap tampil di bawah. Tekan salah satu nama untuk melihat menu lengkapnya.</div>${cards||'<div class="muted" style="margin-top:10px">Akun ini belum menambahkan tempat jualan.</div>'}</div>`;
  if(salesSearchLoading){const r=$('globalSalesSearchResults');if(r)r.innerHTML='<div class="card muted">Memuat katalog menu dari para penjual...</div>';}
  loadGlobalSalesCatalog().catch(e=>{const r=$('globalSalesSearchResults');if(r)r.innerHTML='<div class="card muted">Katalog belum dapat dimuat: '+escapeHTML(e?.message||String(e))+'</div>';});
 }
@@ -2469,7 +3229,7 @@ function renderGlobalSalesSearch(query=''){
    return `<div class="sales-variant-line ${v.unavailable?'sold-out-row':''}"><div class="sales-variant-info"><div>${escapeHTML(v.name||menu.name)}</div><div class="sales-variant-price">${formatRupiah(v.price)} per item</div>${v.unavailable?'<span class="sold-out-label">HABIS</span>':''}</div><div class="qty-control"><button type="button" onclick="changeGlobalSalesCart('${escapeHTML(key)}',-1)" ${v.unavailable||!qty?'disabled':''}>−</button><b style="min-width:18px;text-align:center">${qty}</b><button type="button" onclick="changeGlobalSalesCart('${escapeHTML(key)}',1)" ${v.unavailable?'disabled':''}>+</button></div></div>`;
   }).join('');
   return `<div class="card"><div class="muted" style="font-size:12px">${escapeHTML(place.ownerName)} · ${escapeHTML(place.name||'Tempat usaha')}</div><div class="row" style="align-items:flex-start;gap:10px;margin-top:7px">${img}<div style="min-width:0;flex:1"><b>${escapeHTML(menu.name||'Menu')}</b>${menu.sold_out?'<div class="sold-out-label">HABIS</div>':''}</div></div>${variantHtml||'<div class="muted">Belum ada varian menu.</div>'}</div>`;
- }).join('')+`<div class="card"><div class="row spread"><b>${salesCartCount()} item di keranjang</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart(event)" ${salesCart.length?'':'disabled'}>Lihat Keranjang dan Kirim Pesanan</button></div>`;
+ }).join('')+`<div class="card"><div class="row spread"><b>${salesCartCount()} item di keranjang</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:10px" onclick="openSalesCart()" ${salesCart.length?'':'disabled'}>Lihat Keranjang dan Kirim Pesanan</button></div>`;
 }
 function salesCartKey(place,menu,variantIndex){return [String(place.ownerCode||''),String(place.id||''),String(menu.id||''),String(variantIndex)].join('::');}
 function changeGlobalSalesCart(key,delta){
@@ -2506,17 +3266,17 @@ async function openSalesRegionPicker(){
 async function setSalesRegion(region){activeSalesRegion=String(region||'').trim();const picker=document.getElementById('salesRegionPicker');if(picker)picker.remove();await refreshSalesPlaces();}
 async function refreshSalesPlaces(){const places=await fetchShoppingPlaces(selectedSalesOwnerCode);const owner=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').toUpperCase()===String(selectedSalesOwnerCode).toUpperCase());let back='';if(currentSalesGroupId)back='<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupChat()">← Kembali ke grup</button>';else if(isInviteOnlyAccount())back='<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>';renderSalesPlaces(places,owner?.name||selectedSalesOwnerCode,back);}
 async function viewSales(){
- if(String(currentChat||'').startsWith('group:')){const g=readStore('cs_groups',[]).find(x=>x.id===String(currentChat).slice(6));if(!g||g.type!=='business'){alert('Fitur pemesanan melalui grup hanya tersedia pada Grup untuk Usaha.');return;}return openGroupBusiness(g.id);}
+ if(String(currentChat||'').startsWith('group:')){const gid=String(currentChat).slice(6);const g=readStore('cs_groups',[]).find(x=>String(x.id)===gid)||remoteGroups.find(x=>String(x.id)===gid);if(!g){alert('Data grup belum ditemukan.');return;}if(!['penjual','kurir'].includes(String(g.ownerType||'').toLowerCase())&&String(g.ownerId||'').toUpperCase()!==String(CURRENT_USER_ID||'').toUpperCase()){alert('Pembuat grup menggunakan akun pelanggan, jadi pemesanan tidak tersedia di grup ini.');return;}return openGroupBusiness(g.id);}
  currentSalesGroupId='';let friend=getCurrentChatFriend();
  if(isInviteOnlyAccount()){const target=restrictedInviterCode();friend=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').trim().toUpperCase()===target)||friend;if(!target||!friend||String(friend.id||'').trim().toUpperCase()!==target){alert('Usaha yang dapat dilihat hanya milik orang yang mengirimkan link.');return;}if(String(currentChatFriendId||'').trim().toUpperCase()!==target){openInviterChat(target);return;}}
  if(!friend||!friend.id){alert('ID akun teman tidak ditemukan. Tutup chat lalu buka kembali dari daftar Chat.');return;}
  selectedSalesOwnerCode=String(friend.id).trim().toUpperCase();activeSalesRegion='';loadSalesCart();openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
- try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);renderSalesPlaces(places,friend.name||selectedSalesOwnerCode,isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'');}
+ try{const [places,ownerType]=await Promise.all([fetchShoppingPlaces(selectedSalesOwnerCode),getAccountTypeByCode(selectedSalesOwnerCode)]);if(ownerType==='pelanggan'){alert('Akun ini terdaftar sebagai Pelanggan dan tidak memiliki tempat jualan.');leaveChat();return;}selectedSalesOwnerType=ownerType;if(ownerType==='penjual'&&places.length>=1){await openSalesPlace(places[0].id);return;}renderSalesPlaces(places,friend.name||selectedSalesOwnerCode,isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'');}
  catch(e){$('salesPlacesContent').innerHTML='<div class="card">Tempat jualan belum dapat dimuat dari Supabase.<p class="muted">'+escapeHTML(e?.message||String(e))+'</p><button class="soft" onclick="viewSales()">Coba Lagi</button></div>';}
 }
 async function openGroupBusiness(groupId){
- const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(groupId));if(!g||g.type!=='business'){alert('Grup ini bukan Grup untuk Usaha.');return;}
- currentSalesGroupId=String(g.id);selectedSalesOwnerCode=String(g.businessOwnerCode||g.ownerId||'').trim().toUpperCase();if(!selectedSalesOwnerCode){alert('ID pemilik usaha grup tidak ditemukan.');return;}loadSalesCart();activeSalesRegion='';openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
+ const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(groupId))||remoteGroups.find(x=>String(x.id)===String(groupId));if(!g){alert('Grup tidak ditemukan.');return;}const ownerType=String(g.ownerType||((String(g.ownerId||'').toUpperCase()===String(CURRENT_USER_ID||'').toUpperCase())?currentAccountType():'')).toLowerCase();if(!['penjual','kurir'].includes(ownerType)){alert('Pembuat grup menggunakan akun pelanggan, jadi pemesanan tidak tersedia.');return;}
+ currentSalesGroupId=String(g.id);selectedSalesOwnerCode=String(g.ownerId||g.businessOwnerCode||'').trim().toUpperCase();if(!selectedSalesOwnerCode){alert('ID pemilik usaha grup tidak ditemukan.');return;}loadSalesCart();activeSalesRegion='';openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
  try{const places=await fetchShoppingPlaces(selectedSalesOwnerCode);renderSalesPlaces(places,'pembuat grup','<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToGroupChat()">← Kembali ke grup</button>');}catch(e){$('salesPlacesContent').innerHTML='<button class="soft" onclick="returnToGroupChat()">← Kembali ke grup</button><div class="card">Jualan belum dapat dimuat: '+escapeHTML(e?.message||String(e))+'</div>';}
 }
 function returnToGroupChat(){const id=currentSalesGroupId;if(id)openGroupChat(id);}
@@ -2532,7 +3292,7 @@ function getSalesOrderLines(place){
 }
 function renderSalesMenu(place){
  currentSalesPlace=place;
- let html=`<div class="card"><button class="soft" onclick="returnToSalesPlaces()">← Daftar Tempat Jualan</button><h3>${escapeHTML(place.name)}</h3><div class="muted">Pilih varian dan atur jumlah dengan tombol − dan +, lalu kirim pesanan.</div></div>`;
+ let html=`<div class="card">${selectedSalesOwnerType==='penjual'?'':'<button class="soft" onclick="returnToSalesPlaces()">← Daftar Tempat Jualan</button>'}<h3>${escapeHTML(place.name)}</h3><div class="muted">Pilih varian dan atur jumlah dengan tombol − dan +, lalu kirim pesanan.</div></div>`;
  const menuCards=(place.menus||[]).map(menu=>{
   const img=menu.image_url?`<img class="sales-menu-thumb" src="${escapeHTML(menu.image_url)}" alt="${escapeHTML(menu.name||'Gambar menu')}" loading="lazy" onclick="openMenuImageLightbox(this.src,this.alt)" title="Tekan untuk memperbesar gambar" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMenuImageLightbox(this.src,this.alt)}">`:'';
   if(menu.type==='none'){
@@ -2581,10 +3341,10 @@ async function sendSelectedMenuOrder(menuId,variantIndex=-1){
  try{
   await getVerifiedChatSession();await refreshRemoteDirectories();
   const ownerCode=String(selectedSalesOwnerCode||'').trim().toUpperCase();if(!ownerCode)throw new Error('ID pemilik usaha tidak ditemukan.');
-  await sendOrderSummaryToAccount(ownerCode,text);
-  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
-  alert('Pesanan berhasil dikirim kepada pemilik akun.');
-  if(currentSalesGroupId){returnToGroupChat();return;}
+  if(currentSalesGroupId)await sendGroupOrderSummary(currentSalesGroupId,text);else await sendOrderSummaryToAccount(ownerCode,text);
+  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(!currentSalesGroupId&&receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
+  alert(currentSalesGroupId?'Pesanan berhasil dikirim ke grup.':'Pesanan berhasil dikirim kepada pemilik akun.');
+  if(currentSalesGroupId){const gid=String(currentSalesGroupId);returnToGroupChat();await refreshRemoteGroupMessages(gid,true);return;}
   if(isInviteOnlyAccount()){returnToInviterChat();return;}
   if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}
   else{goBack();}
@@ -2601,38 +3361,52 @@ async function sendCurrentPlaceOrder(){
  try{
   await getVerifiedChatSession();await refreshRemoteDirectories();
   const ownerCode=String(selectedSalesOwnerCode||'').trim().toUpperCase();if(!ownerCode)throw new Error('ID pemilik usaha tidak ditemukan.');
-  await sendOrderSummaryToAccount(ownerCode,text);
-  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
-  salesQuantities={};alert('Pesanan berhasil dikirim kepada pemilik akun.');
-  if(currentSalesGroupId){returnToGroupChat();return;}
+  if(currentSalesGroupId)await sendGroupOrderSummary(currentSalesGroupId,text);else await sendOrderSummaryToAccount(ownerCode,text);
+  const receiver=String(place.receiver_account_code||'').trim().toUpperCase();if(!currentSalesGroupId&&receiver&&receiver!==ownerCode&&receiver!==String(CURRENT_USER_ID||'').toUpperCase())await sendOrderSummaryToAccount(receiver,text);
+  salesQuantities={};alert(currentSalesGroupId?'Pesanan berhasil dikirim ke grup.':'Pesanan berhasil dikirim kepada pemilik akun.');
+  if(currentSalesGroupId){const gid=String(currentSalesGroupId);returnToGroupChat();await refreshRemoteGroupMessages(gid,true);return;}
   if(isInviteOnlyAccount()){returnToInviterChat();return;}
   if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}
   else{goBack();}
  }catch(e){console.error('Pesanan gagal dikirim:',e);if(status)status.textContent='Pesanan belum terkirim. Pilihan menu tetap ada: '+(e?.message||String(e));alert('Pesanan belum berhasil dikirim. Silakan coba lagi. '+(e?.message||String(e)));if(button)button.disabled=false;}
 }
 function returnToSalesPlaces(){if(currentSalesGroupId)return returnToGroupSalesPlaces();refreshSalesPlaces().catch(e=>{const host=$('salesPlacesContent');if(host)host.innerHTML='<div class="card">Daftar tempat jualan gagal dimuat: '+escapeHTML(e.message||String(e))+'</div>';});}
-function openSalesCart(ev){
- // Hentikan klik agar tidak diteruskan ke elemen pembungkus, lalu gunakan
- // navigasi halaman utama yang sudah mengatur header, halaman, dan navigasi.
- if(ev){ev.preventDefault();ev.stopPropagation();}
- try{
-  openPage('salesCart','KERANJANG PESANAN');
-  if(currentPageId!=='salesCart')return;
-  renderSalesCart();
- }catch(error){
-  console.error('Gagal membuka keranjang:',error);
-  const host=$('salesCartContent');
-  if(host)host.innerHTML='<div class="card">Keranjang belum dapat ditampilkan. Muat ulang halaman, lalu coba kembali.</div>';
- }
-}
+function openSalesCart(){openPage('salesCart','KERANJANG PESANAN');renderSalesCart();}
 function renderSalesCart(){
- const host=$('salesCartContent');if(!host)return;if(!Array.isArray(salesCart))salesCart=[];salesCart=salesCart.filter(x=>x&&typeof x==='object'&&Number(x.qty)>=1&&Number.isFinite(Number(x.price)));const groups={};salesCart.forEach((x,i)=>{const groupKey=String(x.ownerCode||'')+'::'+String(x.placeId||'');(groups[groupKey]||(groups[groupKey]={name:x.placeName,ownerName:x.ownerName||x.ownerCode||'Penjual',items:[]})).items.push({...x,index:i});});
+ const host=$('salesCartContent');if(!host)return;const groups={};salesCart.forEach((x,i)=>{const groupKey=String(x.ownerCode||'')+'::'+String(x.placeId||'');(groups[groupKey]||(groups[groupKey]={name:x.placeName,ownerName:x.ownerName||x.ownerCode||'Penjual',items:[]})).items.push({...x,index:i});});
  let html=`<div class="card"><button class="soft" onclick="returnToSalesPlaces()">← Kembali ke tempat jualan</button><h3>Ringkasan Keranjang</h3><div class="muted">Menu dikelompokkan berdasarkan tempat jualan. Pesanan belum dikirim.</div></div>`;
  html+=Object.values(groups).map(g=>`<div class="card"><div class="muted" style="font-size:12px">${escapeHTML(g.ownerName)}</div><b>${escapeHTML(g.name)}</b>${g.items.map(x=>`<div class="shopping-menu-row"><div class="row" style="align-items:flex-start;gap:10px">${x.image_url?`<img class="sales-cart-thumb" src="${escapeHTML(x.image_url)}" alt="${escapeHTML(x.menuName)}">`:''}<div style="min-width:0;flex:1"><b>${escapeHTML(x.menuName)}${x.variant?' · '+escapeHTML(x.variant):''}</b><div class="muted">${formatRupiah(x.price)} × ${x.qty}</div><b>${formatRupiah(x.price*x.qty)}</b><div class="row" style="margin-top:7px"><button class="soft" onclick="changeCartQty(${x.index},-1)">−</button><b>${x.qty}</b><button class="soft" onclick="changeCartQty(${x.index},1)">+</button><button class="soft" onclick="removeCartItem(${x.index})">Hapus</button></div></div></div></div>`).join('')}</div>`).join('')||'<div class="card muted">Keranjang masih kosong. Pilih menu dari tempat jualan terlebih dahulu.</div>';
  html+=`<div class="card"><div class="row spread"><b>Total seluruh pesanan</b><b>${formatRupiah(salesCartTotal())}</b></div><button class="primary" style="width:100%;margin-top:12px" onclick="sendSalesOrder()" ${salesCart.length?'':'disabled'}>Kirim Seluruh Pesanan</button><div id="salesCartStatus" class="muted" style="margin-top:9px"></div></div>`;host.innerHTML=html;
 }
 function changeCartQty(index,delta){if(!salesCart[index])return;salesCart[index].qty=Math.max(0,Number(salesCart[index].qty||0)+delta);if(!salesCart[index].qty)salesCart.splice(index,1);saveSalesCart();renderSalesCart();}
 function removeCartItem(index){if(!salesCart[index])return;salesCart.splice(index,1);saveSalesCart();renderSalesCart();}
+async function sendGroupOrderSummary(groupId,summary){
+ await getVerifiedChatSession();
+ const id=String(groupId||'').trim();
+ if(!id)throw new Error('ID grup pesanan tidak ditemukan.');
+ const group=remoteGroups.find(g=>String(g.id)===id)||readStore('cs_groups',[]).find(g=>String(g.id)===id);
+ if(!group)throw new Error('Grup tujuan tidak ditemukan.');
+ const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:id,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'}).select('id').single();
+ if(error)throw error;
+ return {...group, sentMessageId:data?.id||''};
+}
+function showGroupOrderActions(orderText){
+ // Jangan menutupi layar dengan modal besar. Pemilihan petugas dilakukan
+ // langsung dari kolom kecil di bawah pesan pesanan pada chat grup.
+ const old=document.getElementById('groupOrderActionsModal');if(old)old.remove();
+ window.__pendingGroupOrderText=String(orderText||'');
+ const toast=document.createElement('div');toast.id='groupOrderActionsModal';
+ toast.style.cssText='position:fixed;right:12px;bottom:82px;z-index:100000;width:min(280px,calc(100vw - 24px));box-sizing:border-box;background:#fff;border:1px solid #dce6f2;border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px #10243b22;font-size:13px;color:#17324d';
+ toast.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px"><div style="flex:1"><b>Pesanan terkirim ke grup</b><div style="margin-top:4px;color:#52677d">Pilih pelayan melalui kolom kecil di bawah pesan pesanan.</div></div><button type="button" aria-label="Tutup" style="border:0;background:transparent;color:#52677d;font-size:18px;padding:0 3px" onclick="document.getElementById('groupOrderActionsModal')?.remove()">×</button></div>`;
+ document.body.appendChild(toast);
+}
+async function shareGroupOrderText(){const text=String(window.__pendingGroupOrderText||'');try{if(navigator.share)await navigator.share({title:'Pesanan Grup',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('Ringkasan pesanan disalin. Silakan bagikan ke tempat yang diinginkan.');}else alert(text);}catch(e){if(e?.name!=='AbortError')alert('Pesanan sudah ada di grup. Fitur bagikan tidak tersedia di perangkat ini.');}}
+async function saveGroupOrderAssignee(){
+ const select=document.getElementById('groupOrderAssignee'),status=document.getElementById('groupOrderAssigneeStatus');const code=String(select?.value||'').trim();if(!code){if(status)status.textContent='Pilih anggota grup terlebih dahulu.';return;}
+ const gid=String(currentSalesGroupId||'');const g=remoteGroups.find(x=>String(x.id)===gid)||readStore('cs_groups',[]).find(x=>String(x.id)===gid);if(!g||(g.members||[]).every(m=>String(m).toUpperCase()!==code.toUpperCase())){if(status)status.textContent='Petugas harus merupakan anggota grup ini.';return;}
+ const u=[...remoteUsers,...allKnownUsers(),...friends].find(x=>String(x.id||'').toUpperCase()===code.toUpperCase());const name=u?.name||code;const text='PETUGAS PESANAN GRUP\nPesanan: '+String(window.__pendingGroupOrderText||'').split('\n')[0]+'\nYang melayani: '+name+' ('+code+')';
+ try{await sendGroupOrderSummary(gid,text);if(status)status.textContent='Petugas '+name+' berhasil dicatat di grup.';await refreshRemoteGroupMessages(gid,true);}catch(e){if(status)status.textContent='Petugas belum tersimpan: '+(e?.message||String(e));}
+}
 async function sendOrderSummaryToAccount(accountCode,summary){const code=String(accountCode||'').trim().toUpperCase();const recipient=remoteUsers.find(u=>String(u.id||'').trim().toUpperCase()===code);if(!recipient||!recipient.authId)throw new Error('UUID akun penerima '+code+' belum ditemukan di direktori Supabase.');const {data:conversationData,error:conversationError}=await supabaseClient.rpc('cs_get_or_create_direct_conversation',{p_recipient_id:recipient.authId});if(conversationError)throw conversationError;const conversationId=typeof conversationData==='string'?conversationData:(conversationData?.id||conversationData?.conversation_id||'');if(!conversationId)throw new Error('Supabase tidak mengembalikan UUID percakapan untuk '+code+'.');const {error:messageError}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body:summary,message_type:'text'});if(messageError)throw messageError;return recipient;}
 async function sendSalesOrder(){
  if(!salesCart.length){alert('Keranjang masih kosong.');return;}
@@ -2676,10 +3450,10 @@ async function sendSalesOrder(){
     title:'PESANAN BARU'
    });
    const fullMessage=`${message}\nNama mitra usaha: ${group.ownerName||group.ownerCode}`;
-   await sendOrderSummaryToAccount(group.ownerCode,fullMessage);
+   if(currentSalesGroupId)await sendGroupOrderSummary(currentSalesGroupId,fullMessage);else await sendOrderSummaryToAccount(group.ownerCode,fullMessage);
    // Penerima tambahan diproses per tempat jualan agar tidak tercampur dengan pesanan lain.
    const extraReceivers=[...new Set(group.items.map(item=>String(item.receiver_account_code||'').trim().toUpperCase()).filter(code=>code&&code!==group.ownerCode&&code!==customerId.toUpperCase()))];
-   for(const receiver of extraReceivers){
+   for(const receiver of (currentSalesGroupId?[]:extraReceivers)){
     const receiverItems=group.items.filter(item=>String(item.receiver_account_code||'').trim().toUpperCase()===receiver);
     const receiverLines=receiverItems.map(item=>({name:item.menuName,variant:item.variant||'',qty:Number(item.qty)||0,price:Number(item.price)||0,subtotal:(Number(item.price)||0)*(Number(item.qty)||0)}));
     const receiverTotal=receiverLines.reduce((sum,line)=>sum+line.subtotal,0);
@@ -2687,10 +3461,11 @@ async function sendSalesOrder(){
     await sendOrderSummaryToAccount(receiver,receiverMessage);
    }
   }
+  const groupOrderText='PESANAN BARU\n'+[...byPlace.values()].map(g=>g.placeName+'\n'+g.items.map(x=>`${x.menuName}${x.variant?' - '+x.variant:''} × ${x.qty} — ${formatRupiah(Number(x.price)*Number(x.qty))}`).join('\n')).join('\n\n')+'\nTotal: '+formatRupiah(total);
   salesCart=[];
   saveSalesCart();
-  alert('Semua pesanan berhasil dikirim secara terpisah ke masing-masing tempat jualan. Total seluruh pesanan: '+formatRupiah(total));
-  if(currentSalesGroupId)returnToGroupChat();
+  alert(currentSalesGroupId?'Semua pesanan berhasil dikirim ke grup. Total: '+formatRupiah(total):'Semua pesanan berhasil dikirim secara terpisah ke masing-masing tempat jualan. Total seluruh pesanan: '+formatRupiah(total));
+  if(currentSalesGroupId){const gid=String(currentSalesGroupId);returnToGroupChat();await refreshRemoteGroupMessages(gid,true);}
   else if(isInviteOnlyAccount())returnToInviterChat();
   else if(currentChat){currentPageId='chatList';$('chatScreen').classList.remove('hidden');$('normalHeader').classList.add('hidden');$('normalMain').classList.add('hidden');$('bottomNav').classList.remove('hidden');renderMessages();await refreshRemoteMessages(currentChat,true);}
   else{await refreshSalesPlaces();}
@@ -2760,6 +3535,9 @@ async function refreshRemoteChatInbox(force=false){
     .in('conversation_id',conversationIds);
    if(membersResult.error)throw membersResult.error;
    const members=membersResult.data||[];
+   const conversationKindsResult=await supabaseClient.from('cs_conversations').select('id,kind').in('id',conversationIds);
+   if(conversationKindsResult.error)throw conversationKindsResult.error;
+   const groupConversationIds=new Set((conversationKindsResult.data||[]).filter(c=>String(c.kind||'').toLowerCase()==='group').map(c=>String(c.id)));
    const otherIds=[...new Set(members.filter(m=>String(m.user_id)!==authId).map(m=>String(m.user_id)))];
    const [profilesResult,csProfilesResult]=await Promise.all([
     supabaseClient.from('profiles').select('id,public_id,display_name,whatsapp').in('id',otherIds.length?otherIds:['00000000-0000-0000-0000-000000000000']),
@@ -2772,6 +3550,7 @@ async function refreshRemoteChatInbox(force=false){
    for(const m of members){const key=String(m.conversation_id);if(!membershipByConversation.has(key))membershipByConversation.set(key,[]);membershipByConversation.get(key).push(m);}
    const inboxItems=[];const nextUnread={};
    await Promise.all(conversationIds.map(async convId=>{
+    if(groupConversationIds.has(String(convId)))return;
     const pair=membershipByConversation.get(convId)||[];
     const otherMember=pair.find(m=>String(m.user_id)!==authId);
     if(!otherMember)return;
@@ -2819,7 +3598,7 @@ function ensureChatInboxRealtime(){
     refreshRemoteChatInbox(true);
     const row=payload?.new||null;
     const conv=String(row?.conversation_id||'');
-    if(conv&&activeChatConversationId===conv&&currentChat)refreshRemoteMessages(currentChat,true);
+    if(conv&&activeChatConversationId===conv&&currentChat){if(String(currentChat).startsWith('group:'))refreshRemoteGroupMessages(String(currentChat).slice(6),true);else refreshRemoteMessages(currentChat,true);}
     if(row)notifyIncomingSupabaseMessage(row);
    }).subscribe();
  }catch(e){console.warn('Realtime inbox belum dapat diaktifkan:',e);inboxRealtimeChannel=null;}
@@ -2938,10 +3717,28 @@ function subscribeToRemoteMessages(chatId,conversationId){
   .subscribe();
 }
 
-function assignGroupOrder(messageId,userId){
- const arr=messagesByFriend[currentChat]||[];const message=arr.find(m=>String(m.id)===String(messageId));if(!message||!message.orderData)return;
- message.orderData.assignedTo=userId||'';saveStore('cs_messages',messagesByFriend);renderMessages();
- const u=allKnownUsers().find(x=>x.id===userId);if(u)alert('Pesanan ditugaskan kepada '+u.name+'.');
+function toggleGroupAssigneeMenu(messageId,button){
+ const id='groupAssigneeMenu_'+String(messageId||'');
+ document.querySelectorAll('[id^="groupAssigneeMenu_"]').forEach(el=>{if(el.id!==id)el.style.display='none';});
+ const menu=document.getElementById(id);if(!menu)return;
+ menu.style.display=menu.style.display==='block'?'none':'block';
+}
+async function chooseGroupAssignee(messageId,userCode){
+ document.querySelectorAll('[id^="groupAssigneeMenu_"]').forEach(el=>el.style.display='none');
+ await assignGroupOrder(messageId,userCode);
+}
+
+async function assignGroupOrder(messageId,userCode){
+ const chatId=String(currentChat||'');if(!chatId.startsWith('group:'))return;
+ const gid=chatId.slice(6),code=String(userCode||'').trim();
+ const g=remoteGroups.find(x=>String(x.id)===gid)||readStore('cs_groups',[]).find(x=>String(x.id)===gid);
+ const order=(messagesByFriend[chatId]||[]).find(m=>String(m.id)===String(messageId));
+ if(!order||!/^\s*(PESANAN BARU|PESANAN GABUNGAN)\b/i.test(String(order.text||order.body||'')))return;
+ if(code&&(!g||(g.members||[]).every(m=>String(m).toUpperCase()!==code.toUpperCase()))){alert('Petugas harus merupakan anggota grup ini.');renderMessages();return;}
+ const u=[...remoteUsers,...allKnownUsers(),...friends].find(x=>String(x.id||'').toUpperCase()===code.toUpperCase());
+ const name=code?(u?.name||code):'';
+ const body='PETUGAS_PESANAN:'+String(messageId)+'\n'+(code?'CODE:'+code+'\nNAMA:'+name:'KOSONG');
+ try{await sendGroupOrderSummary(gid,body);await refreshRemoteGroupMessages(gid,true);}catch(e){alert('Nama petugas belum tersimpan untuk semua anggota grup: '+(e?.message||String(e)));}
 }
 async function shareOrderMessage(messageId){
  const arr=messagesByFriend[currentChat]||[];
@@ -3000,6 +3797,277 @@ function unpackReplyBody(value){
  return {quote,text:body.slice(match[0].length)};
 }
 
+// Balas pesan dengan swipe horizontal ke kanan; tetap mendukung scroll vertikal.
+(function setupMessageSwipeReply(){
+ const container=document.getElementById('messages');if(!container||container.dataset.swipeReplyReady==='1')return;
+ container.dataset.swipeReplyReady='1';let gesture=null;
+ container.addEventListener('pointerdown',e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  if(e.target.closest('button,a,input,textarea,select,label'))return;
+  const bubble=e.target.closest('.bubble[data-message-id]');if(!bubble)return;
+  if(e.target.closest('[onclick]')&&!e.target.closest('.bubble'))return;
+  if(e.target.closest('.group-message-more'))return;
+  gesture={id:bubble.dataset.messageId,bubble,x:e.clientX,y:e.clientY,dx:0,locked:false};
+ },{passive:true});
+ container.addEventListener('pointermove',e=>{
+  if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+  if(!gesture.locked){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.25)gesture.locked=true;else if(Math.abs(dy)>Math.abs(dx)*1.15){gesture=null;return;}else return;}
+  if(dx<0){gesture.bubble.style.transform='translateX(0)';return;}
+  gesture.dx=Math.min(62,dx);gesture.bubble.style.transition='none';gesture.bubble.style.transform=`translateX(${gesture.dx}px)`;
+  if(e.cancelable)e.preventDefault();
+ },{passive:false});
+ const finish=()=>{if(!gesture)return;const g=gesture;gesture=null;g.bubble.style.transition='transform .16s ease';g.bubble.style.transform='translateX(0)';if(g.locked&&g.dx>=42)startReply(g.id);setTimeout(()=>{if(g.bubble?.isConnected){g.bubble.style.transition='';g.bubble.style.transform='';}},190);};
+ container.addEventListener('pointerup',finish,{passive:true});container.addEventListener('pointercancel',finish,{passive:true});
+})();
+
+
+let activeGroupMessageAction=null;
+let groupReactionsByMessage={};
+let groupReactionChannels={};
+let activeSecretConversation=null;
+function closeGroupActionSheet(){const el=document.getElementById('groupActionBackdrop');if(el)el.remove();activeGroupMessageAction=null;}
+// Semua menu/popup pesan ditutup saat pengguna mengetuk area di luarnya.
+(function setupGroupActionOutsideDismiss(){
+ if(document.documentElement.dataset.groupActionOutsideDismiss==='1')return;
+ document.documentElement.dataset.groupActionOutsideDismiss='1';
+ document.addEventListener('pointerdown',e=>{
+  const back=document.getElementById('groupActionBackdrop');if(!back)return;
+  const sheet=back.querySelector('.group-action-sheet');
+  const anchor=activeGroupMessageAction?.anchorElement;
+  if(sheet&&sheet.contains(e.target))return;
+  if(anchor?.isConnected&&(anchor===e.target||anchor.contains(e.target)))return;
+  closeGroupActionSheet();
+ },true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGroupActionSheet();});
+})();
+function groupMessageById(messageId){const arr=messagesByFriend[currentChat]||[];return arr.find(m=>String(m.id)===String(messageId))||null;}
+function openGroupMessageMenu(messageId,anchorButton){
+ const isGroup=String(currentChat||'').startsWith('group:');
+ const msg=groupMessageById(messageId);if(!msg)return;
+ const anchor=anchorButton||document.querySelector('.group-message-more[onclick*="'+String(messageId).replace(/[^a-zA-Z0-9_-]/g,'')+'"]');
+ closeGroupActionSheet();activeGroupMessageAction={messageId:String(messageId),groupId:isGroup?String(currentChat).slice(6):null,anchorElement:anchor||null};
+ const back=document.createElement('div');back.id='groupActionBackdrop';back.className='group-action-backdrop group-menu-anchored';
+ const actions=isGroup?'<button type="button" class="group-action-row" onclick="openGroupForwardPicker()">Teruskan Chat</button><button type="button" class="group-action-row" onclick="openGroupSecretChat()">Chat Rahasia</button><button type="button" class="group-action-row" onclick="openGroupEmojiPicker()">Respon</button>':'<button type="button" class="group-action-row" onclick="openGroupForwardPicker()">Teruskan Chat</button>';
+ back.innerHTML=`<div class="group-action-sheet" role="menu" aria-label="Menu pesan">${actions}</div>`;
+ back.addEventListener('click',e=>{if(e.target===back)closeGroupActionSheet()});document.body.appendChild(back);positionGroupMessageMenu(back);
+}
+function positionGroupMessageMenu(back){
+ const anchor=activeGroupMessageAction?.anchorElement;const sheet=back?.querySelector('.group-action-sheet');if(!back||!sheet)return;
+ const bubble=anchor?.isConnected?anchor.closest('.bubble'):null;const rect=bubble?.getBoundingClientRect()||anchor?.getBoundingClientRect()||null;
+ const width=Math.min(150,window.innerWidth-16);sheet.style.width=width+'px';sheet.style.left='8px';sheet.style.right='auto';sheet.style.top='8px';
+ const height=sheet.getBoundingClientRect().height;
+ if(rect){let left=rect.right+5;if(left+width>window.innerWidth-8)left=rect.left-width-5;if(left<8)left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8));let top=rect.top;top=Math.max(8,Math.min(top,window.innerHeight-height-8));sheet.style.left=left+'px';sheet.style.top=top+'px';}
+}
+const GROUP_REACTION_EMOJIS=['👍','❤️','😂','😮','😢','🙏','👏','🔥','🎉','😍','🤔','💯','🥰','😎','😭','🤝','👎','💪'];
+function positionGroupEmojiPicker(back){
+ const target=activeGroupMessageAction,anchor=target?.anchorElement;const sheet=back?.querySelector('.group-action-sheet');if(!back||!sheet)return;
+ back.classList.add('group-reaction-anchored');back.style.background='transparent';back.style.pointerEvents='none';sheet.style.position='fixed';sheet.style.pointerEvents='auto';
+ const bubble=anchor?.isConnected?anchor.closest('.bubble'):null;const rect=bubble?.getBoundingClientRect()||null;const width=Math.min(340,window.innerWidth-24);sheet.style.width=width+'px';
+ let left=rect?rect.left+rect.width/2-width/2:(window.innerWidth-width)/2;left=Math.max(12,Math.min(left,window.innerWidth-width-12));
+ sheet.style.left=left+'px';sheet.style.right='auto';sheet.style.bottom='auto';sheet.style.top='12px';
+ const height=sheet.getBoundingClientRect().height;let top=rect?rect.top-height+8:(window.innerHeight-height)/2;
+ if(top<12&&rect)top=rect.bottom-8;top=Math.max(12,Math.min(top,window.innerHeight-height-12));sheet.style.top=top+'px';
+}
+function openGroupEmojiPicker(){
+ const target=activeGroupMessageAction;if(!target)return;
+ const back=document.getElementById('groupActionBackdrop');if(!back)return;
+ back.className='group-action-backdrop group-reaction-anchored';back.innerHTML=`<div class="group-action-sheet" role="dialog" aria-modal="true"><div class="group-action-head"><b>Berikan Respons</b><button type="button" onclick="closeGroupActionSheet()">Tutup ✕</button></div><div class="group-emoji-grid">${GROUP_REACTION_EMOJIS.map(e=>`<button type="button" aria-label="Respons ${e}" onclick="toggleGroupMessageReaction('${e}')">${e}</button>`).join('')}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Hanya emoji yang dapat dikirim sebagai respons.</p></div>`;
+ positionGroupEmojiPicker(back);
+}
+async function toggleGroupMessageReaction(emoji){
+ const target=activeGroupMessageAction;if(!target)return;
+ try{
+  await getVerifiedChatSession();
+  const message=groupMessageById(target.messageId);if(!message||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(String(message.id)))throw new Error('Pesan ini belum memiliki ID server yang valid. Muat ulang grup terlebih dahulu.');
+  const {data:existing,error:readError}=await supabaseClient.from('cs_message_reactions').select('id,emoji').eq('message_id',message.id).eq('user_id',supabaseAuthUser.id).maybeSingle();if(readError)throw readError;
+  if(existing&&existing.emoji===emoji){const {error}=await supabaseClient.from('cs_message_reactions').delete().eq('id',existing.id);if(error)throw error;}
+  else {const {error}=await supabaseClient.from('cs_message_reactions').upsert({message_id:message.id,conversation_id:target.groupId,user_id:supabaseAuthUser.id,emoji},{onConflict:'message_id,user_id'});if(error)throw error;}
+  closeGroupActionSheet();await loadGroupMessageReactions(target.groupId,true);
+ }catch(e){alert('Respons emoji belum tersimpan. Jalankan SQL fitur respons grup terlebih dahulu. '+(e?.message||String(e)));}
+}
+async function loadGroupMessageReactions(groupId,rerender=false){
+ try{
+  await getVerifiedChatSession();
+  const ids=(messagesByFriend['group:'+String(groupId)]||[]).map(m=>String(m.id)).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+  if(!ids.length){groupReactionsByMessage={};return;}
+  const {data,error}=await supabaseClient.from('cs_message_reactions').select('id,message_id,user_id,emoji').in('message_id',ids);if(error)throw error;
+  const map={};(data||[]).forEach(r=>{(map[String(r.message_id)]||(map[String(r.message_id)]=[])).push(r)});groupReactionsByMessage=map;
+  if(rerender&&currentChat==='group:'+String(groupId))renderMessages();
+ }catch(e){console.warn('Respons emoji grup belum dapat dimuat:',e?.message||e);}
+}
+function ensureGroupReactionRealtime(groupId){
+ const id=String(groupId||'');if(!id||groupReactionChannels[id]||!supabaseClient)return;
+ try{groupReactionChannels[id]=supabaseClient.channel('cs-group-reactions-'+id).on('postgres_changes',{event:'*',schema:'public',table:'cs_message_reactions',filter:'conversation_id=eq.'+id},()=>{loadGroupMessageReactions(id,true)}).subscribe();}catch(e){console.warn('Realtime respons grup tidak tersedia:',e?.message||e);delete groupReactionChannels[id];}
+}
+function renderGroupReactionChips(messageId){
+ const rows=groupReactionsByMessage[String(messageId)]||[];if(!rows.length)return '';
+ const counts={};rows.forEach(r=>{if(!counts[r.emoji])counts[r.emoji]={count:0,mine:false};counts[r.emoji].count++;if(String(r.user_id)===String(supabaseAuthUser?.id))counts[r.emoji].mine=true;});
+ return `<div class="group-message-reactions">${Object.entries(counts).map(([emoji,v])=>`<button type="button" class="group-reaction-chip" style="${v.mine?'border-color:#3478d4;background:#eaf3ff':''}" onclick="quickToggleGroupReaction('${escapeHTML(messageId)}','${emoji}')">${emoji} ${v.count}</button>`).join('')}</div>`;
+}
+async function quickToggleGroupReaction(messageId,emoji){activeGroupMessageAction={messageId:String(messageId),groupId:String(currentChat).slice(6)};await toggleGroupMessageReaction(emoji);}
+function openGroupForwardPicker(){
+ const target=activeGroupMessageAction;if(!target)return;const msg=groupMessageById(target.messageId);if(!msg)return;
+ const contacts=friends.filter(f=>String(f.id)!==String(CURRENT_USER_ID));const back=document.getElementById('groupActionBackdrop');if(!back)return;
+ back.className='group-action-backdrop group-forward-anchored';back.innerHTML=`<div class="group-action-sheet" role="dialog" aria-modal="true"><div class="group-action-head"><b>Teruskan Pesan</b><button type="button" onclick="closeGroupActionSheet()">Tutup ✕</button></div><div style="background:#f3f7fc;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;overflow-wrap:anywhere"><span class="muted">Pesan yang dipilih</span><div>${escapeHTML(String(msg.text||'').slice(0,700))}</div></div><input id="groupForwardSearch" placeholder="Cari teman chat pribadi..." oninput="filterGroupForwardContacts()" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #d8e3ef;border-radius:10px;margin-bottom:8px"><div id="groupForwardContacts" style="max-height:38dvh;overflow:auto">${contacts.map(c=>`<label class="group-forward-contact" data-name="${escapeHTML((c.name||'').toLowerCase())} ${escapeHTML((c.id||'').toLowerCase())}"><input type="checkbox" value="${escapeHTML(c.id)}"><span class="avatar">${escapeHTML((c.name||'?').slice(0,1))}</span><span style="flex:1;min-width:0"><b>${escapeHTML(c.name||c.id)}</b><small class="muted" style="display:block">${escapeHTML(c.id||'')}</small></span></label>`).join('')||'<p class="muted">Belum ada teman chat pribadi.</p>'}</div><button class="group-action-primary" style="width:100%;margin-top:10px" onclick="sendForwardedGroupMessage()">Teruskan ke teman terpilih</button></div>`;
+}
+function filterGroupForwardContacts(){const q=String(document.getElementById('groupForwardSearch')?.value||'').toLowerCase();document.querySelectorAll('#groupForwardContacts [data-name]').forEach(el=>el.style.display=el.dataset.name.includes(q)?'flex':'none');}
+async function sendForwardedGroupMessage(){
+ const target=activeGroupMessageAction;if(!target)return;const msg=groupMessageById(target.messageId);if(!msg)return;
+ const ids=[...document.querySelectorAll('#groupForwardContacts input[type="checkbox"]:checked')].map(x=>x.value);if(!ids.length){alert('Pilih minimal satu teman.');return;}
+ try{await getVerifiedChatSession();const body='↗ Diteruskan dari grup\n'+String(msg.text||'').slice(0,8000);for(const id of ids){const u=friends.find(f=>String(f.id)===String(id));if(!u)continue;const {conversationId}=await getOrCreateDirectConversation(u.name||u.id);const {error}=await supabaseClient.from('cs_messages').insert({conversation_id:conversationId,sender_id:supabaseAuthUser.id,body,message_type:'text'});if(error)throw error;}closeGroupActionSheet();alert('Pesan berhasil diteruskan ke '+ids.length+' teman.');await refreshRemoteChatInbox(true);
+ }catch(e){alert('Pesan belum berhasil diteruskan. '+(e?.message||String(e)));}
+}
+async function openGroupSecretChat(){
+ const target=activeGroupMessageAction;if(!target)return;const msg=groupMessageById(target.messageId);if(!msg)return;
+ try{
+  await getVerifiedChatSession();
+  await supabaseClient.rpc('cs_cleanup_expired_secret_chats');
+  // Pesan milik kita (gelembung kanan): hanya tampilkan Chat Rahasia
+  // yang secara spesifik terikat ke pesan yang sedang dipilih.
+  if(msg.mine){
+   const incoming=await getAvailableSecretConversations(target.groupId,msg.id);
+   if(!incoming.length){alert('Belum ada Chat Rahasia yang dikirim melalui pesan ini.');return;}
+   activeSecretConversation=incoming[0];
+   await renderSecretChatSheet(incoming[0],msg);
+   return;
+  }
+  const {data:existing,error:existingError}=await supabaseClient.from('cs_secret_conversations').select('id,source_group_id,source_message_id,participant_a,participant_b,expires_at').eq('source_message_id',msg.id).eq('participant_a',supabaseAuthUser.id).eq('participant_b',msg.senderId).gt('expires_at',new Date().toISOString()).maybeSingle();
+  if(existingError)throw existingError;
+  let row=existing;
+  if(!row){const result=await supabaseClient.from('cs_secret_conversations').insert({source_group_id:target.groupId,source_message_id:msg.id,participant_a:supabaseAuthUser.id,participant_b:msg.senderId,created_by:supabaseAuthUser.id}).select('id,source_group_id,source_message_id,participant_a,participant_b,expires_at').single();if(result.error)throw result.error;row=result.data;}
+  activeSecretConversation=row;await renderSecretChatSheet(row,msg);
+ }catch(e){alert('Chat Rahasia belum dapat dibuka. Jalankan SQL Chat Rahasia terlebih dahulu dan pastikan kamu anggota grup. '+(e?.message||String(e)));}
+}
+function positionGroupSecretSheet(back,afterScroll=false){
+ const target=activeGroupMessageAction;const anchor=target?.anchorElement;const sheet=back?.querySelector('.group-action-sheet');if(!back||!sheet)return;
+ back.className='group-action-backdrop group-secret-anchored';back.style.background='transparent';back.style.pointerEvents='none';
+ sheet.style.position='fixed';sheet.style.pointerEvents='auto';
+ const bubble=anchor?.isConnected?anchor.closest('.bubble'):null;
+ let rect=bubble?.getBoundingClientRect()||null;
+ const width=Math.min(270,window.innerWidth-20);sheet.style.width=width+'px';
+ let left=rect?rect.left:Math.max(10,(window.innerWidth-width)/2);left=Math.max(10,Math.min(left,window.innerWidth-width-10));
+ sheet.style.left=left+'px';sheet.style.right='auto';
+ const vv=window.visualViewport;
+ const fullHeight=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);
+ const visibleBottom=vv?Math.min(fullHeight,(vv.offsetTop||0)+(vv.height||fullHeight)):fullHeight;
+ const keyboardHeight=Math.max(0,fullHeight-visibleBottom);
+ const keyboardOpen=keyboardHeight>90;
+ const desiredHeight=174;
+ if(keyboardOpen){
+  // Saat kolom Chat Rahasia difokuskan, pindahkan seluruh kotak ke atas keyboard
+  // agar teks yang sedang diketik dan tombol Kirim tetap terlihat.
+  const available=Math.max(120,visibleBottom-12);
+  const height=Math.min(desiredHeight,available);
+  sheet.style.top='auto';sheet.style.bottom=(keyboardHeight+8)+'px';
+  sheet.style.height=height+'px';sheet.style.maxHeight=height+'px';
+  return;
+ }
+ sheet.style.bottom='auto';
+ const viewportBottom=fullHeight-8;
+ if(rect&&rect.bottom+5+desiredHeight>viewportBottom&&!afterScroll){
+  const scroller=document.getElementById('messages');
+  if(scroller&&scroller.contains(bubble)){
+   scroller.scrollTop+=rect.bottom+5+desiredHeight-viewportBottom;
+   requestAnimationFrame(()=>positionGroupSecretSheet(back,true));
+   sheet.style.height=desiredHeight+'px';sheet.style.maxHeight='174px';
+   return;
+  }
+ }
+ rect=bubble?.getBoundingClientRect()||rect;
+ const top=rect?rect.bottom+5:12;
+ sheet.style.top=Math.max(8,Math.min(top,fullHeight-desiredHeight-8))+'px';
+ sheet.style.height=desiredHeight+'px';sheet.style.maxHeight='174px';
+}
+function updateSecretSheetForKeyboard(){
+ const back=document.getElementById('groupActionBackdrop');
+ if(back?.classList.contains('group-secret-anchored')&&back.querySelector('#groupSecretInput'))positionGroupSecretSheet(back,true);
+}
+(function setupSecretSheetKeyboardPosition(){
+ if(window.__secretSheetKeyboardPositionReady)return;window.__secretSheetKeyboardPositionReady=true;
+ document.addEventListener('focusin',e=>{if(e.target?.id==='groupSecretInput'){setTimeout(updateSecretSheetForKeyboard,60);setTimeout(updateSecretSheetForKeyboard,220);}});
+ document.addEventListener('focusout',e=>{if(e.target?.id==='groupSecretInput')setTimeout(updateSecretSheetForKeyboard,180);});
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',updateSecretSheetForKeyboard,{passive:true});window.visualViewport.addEventListener('scroll',updateSecretSheetForKeyboard,{passive:true});}
+ window.addEventListener('resize',updateSecretSheetForKeyboard,{passive:true});
+})();
+async function getAvailableSecretConversations(groupId,sourceMessageId){
+ await getVerifiedChatSession();
+ const now=new Date().toISOString();
+ const selectedGroupId=String(groupId||activeGroupMessageAction?.groupId||(String(currentChat||'').startsWith('group:')?String(currentChat).slice(6):''));
+ const selectedMessageId=String(sourceMessageId||activeGroupMessageAction?.messageId||'');
+ if(!selectedGroupId||!selectedMessageId)return [];
+ // Isolasi berdasarkan grup DAN ID pesan yang sedang dipilih.
+ // Jadi Chat Rahasia dari pesan lain tidak akan ikut muncul.
+ const {data,error}=await supabaseClient.from('cs_secret_conversations')
+  .select('id,source_group_id,source_message_id,participant_a,participant_b,expires_at,created_at')
+  .eq('source_group_id',selectedGroupId)
+  .eq('source_message_id',selectedMessageId)
+  .eq('participant_b',supabaseAuthUser.id)
+  .gt('expires_at',now)
+  .order('created_at',{ascending:false});
+ if(error)throw error;
+ const conversations=data||[];const peerIds=[...new Set(conversations.map(c=>String(c.participant_a)))];
+ let profiles=[];if(peerIds.length){const q=await supabaseClient.from('cs_profiles').select('id,account_code,display_name').in('id',peerIds);if(q.error)throw q.error;profiles=q.data||[];}
+ const byId=new Map(profiles.map(p=>[String(p.id),p]));
+ const mapped=conversations.map(c=>{const profile=byId.get(String(c.participant_a));return {...c,peerId:String(c.participant_a),peerName:profile?.display_name||profile?.account_code||'Teman',peerCode:profile?.account_code||''};});
+ // Satu nama per pengirim untuk pesan sumber yang sedang dipilih.
+ const latestByPeer=new Map();mapped.forEach(c=>{const old=latestByPeer.get(c.peerId);if(!old||new Date(c.created_at||0)>new Date(old.created_at||0))latestByPeer.set(c.peerId,c);});
+ return [...latestByPeer.values()].sort((a,b)=>String(a.peerName).localeCompare(String(b.peerName),'id'));
+}
+async function switchSecretConversation(conversationId){
+ try{const groupId=activeSecretConversation?.source_group_id||activeGroupMessageAction?.groupId;const sourceMessageId=activeSecretConversation?.source_message_id||activeGroupMessageAction?.messageId;const list=await getAvailableSecretConversations(groupId,sourceMessageId);const selected=list.find(c=>String(c.id)===String(conversationId));if(!selected){alert('Chat Rahasia yang terhubung ke pesan ini tidak tersedia lagi atau sudah kedaluwarsa.');return;}activeSecretConversation=selected;await renderSecretChatSheet(selected,groupMessageById(sourceMessageId)||{text:'Chat Rahasia',id:sourceMessageId,mine:true});}catch(e){alert('Chat Rahasia belum dapat dibuka: '+(e?.message||String(e)));}
+}
+async function verifySecretConversationAccess(secret){
+ await getVerifiedChatSession();
+ const myId=String(supabaseAuthUser?.id||'');
+ const secretId=String(secret?.id||'');
+ if(!myId||!secretId)throw new Error('Akses ditolak: identitas akun atau percakapan tidak valid.');
+ // Muat ulang data percakapan dari server, bukan mempercayai objek yang tersimpan di browser.
+ const {data,error}=await supabaseClient.from('cs_secret_conversations')
+  .select('id,source_group_id,source_message_id,participant_a,participant_b,expires_at,created_at')
+  .eq('id',secretId)
+  .or('participant_a.eq.'+myId+',participant_b.eq.'+myId)
+  .maybeSingle();
+ if(error)throw error;
+ if(!data||![String(data.participant_a),String(data.participant_b)].includes(myId))throw new Error('Akses ditolak: hanya pengirim dan penerima Chat Rahasia yang dapat membukanya.');
+ if(data.expires_at&&new Date(data.expires_at).getTime()<=Date.now())throw new Error('Chat Rahasia ini sudah kedaluwarsa.');
+ return data;
+}
+async function renderSecretChatSheet(secret,sourceMessage){
+ const back=document.getElementById('groupActionBackdrop');if(!back)return;
+ try{
+  secret=await verifySecretConversationAccess(secret);activeSecretConversation=secret;
+  const myId=String(supabaseAuthUser?.id||'');
+  let rows=[];
+  const result=await supabaseClient.from('cs_secret_messages').select('id,sender_id,body,created_at').eq('secret_conversation_id',secret.id).order('created_at',{ascending:true});
+  if(result.error)throw result.error;
+  rows=(result.data||[]).filter(r=>[String(secret.participant_a),String(secret.participant_b)].includes(String(r.sender_id)));
+  const listMarkup=rows.map(r=>`<div class="group-secret-bubble ${String(r.sender_id)===String(supabaseAuthUser?.id)?'mine':''}">${escapeHTML(String(r.body||''))}</div>`).join('');
+  const groupId=String(secret.source_group_id||activeGroupMessageAction?.groupId||'');
+  const sourceMessageId=String(secret.source_message_id||sourceMessage?.id||activeGroupMessageAction?.messageId||'');
+  const anchorMessage=sourceMessage?.id?sourceMessage:groupMessageById(sourceMessageId);
+  const showPeerPicker=!!anchorMessage?.mine;
+  const available=showPeerPicker?await getAvailableSecretConversations(groupId,sourceMessageId):[];
+  const selectedId=String(secret.id);
+  const selector=!showPeerPicker?'':(available.length?`<div class="group-secret-peer-picker"><label>Pengirim Chat Rahasia untuk pesan ini</label><div class="group-secret-peer-row">${available.map(c=>`<button type="button" class="group-secret-peer-chip ${String(c.id)===selectedId?'active':''}" onclick="switchSecretConversation('${escapeHTML(c.id)}')" title="${escapeHTML(c.peerName)}">${escapeHTML(c.peerName)}</button>`).join('')}</div></div>`:'<div class="group-secret-peer-picker"><label>Pengirim Chat Rahasia untuk pesan ini</label><div class="muted" style="font-size:11px;padding:3px 0 5px">Belum ada Chat Rahasia yang dikirim melalui pesan ini.</div></div>');
+  back.innerHTML=`<div class="group-action-sheet" role="dialog" aria-modal="false">${selector}<div id="groupSecretMessages" class="group-secret-list">${listMarkup||'<div class="muted" style="font-size:12px;text-align:center;padding:10px">Belum ada pesan rahasia.</div>'}</div><div class="group-secret-composer"><input id="groupSecretInput" maxlength="2000" aria-label="Pesan rahasia" placeholder="Ketik pesan..."><button type="button" onclick="sendSecretChatMessage()">Kirim</button></div></div>`;
+  positionGroupSecretSheet(back);
+  const list=back.querySelector('#groupSecretMessages');if(list)list.scrollTop=list.scrollHeight;
+  setTimeout(updateSecretSheetForKeyboard,80);
+ }catch(e){alert('Chat Rahasia belum dapat dimuat: '+(e?.message||String(e)));}
+}
+async function sendSecretChatMessage(){
+ const input=document.getElementById('groupSecretInput');const body=String(input?.value||'').trim();
+ if(!activeSecretConversation||!body)return;
+ try{
+  const secret=await verifySecretConversationAccess(activeSecretConversation);
+  const myId=String(supabaseAuthUser?.id||'');
+  const {error}=await supabaseClient.from('cs_secret_messages').insert({secret_conversation_id:secret.id,sender_id:myId,body});
+  if(error)throw error;
+  input.value='';
+  const source=groupMessageById(activeGroupMessageAction?.messageId)||{text:'Pesan grup'};
+  await renderSecretChatSheet(secret,source);
+ }catch(e){alert('Pesan rahasia belum terkirim: '+(e?.message||String(e)));}
+}
 function renderMessages(){
  const messagesEl=$('messages');
  // Simpan elemen foto yang sudah berhasil dimuat agar tidak berkedip/memuat ulang
@@ -3016,7 +4084,7 @@ function renderMessages(){
  const friendId=String(friend?.id||'');
  const events=Array.isArray(blockEvents[friendId])?blockEvents[friendId]:[];
  const timeline=[
-  ...arr.map(m=>({kind:'message',at:new Date(m.createdAt||m.created_at||Date.now()).getTime(),item:m})),
+  ...arr.filter(m=>!String(m.text||m.body||'').startsWith('PETUGAS_PESANAN:')).map(m=>({kind:'message',at:new Date(m.createdAt||m.created_at||Date.now()).getTime(),item:m})),
   ...events.map((e,i)=>({kind:'event',at:Number(e.at)||0,item:e,index:i}))
  ].sort((a,b)=>a.at-b.at||(a.kind==='event'?-1:1));
  $('messages').innerHTML=timeline.map(entry=>{
@@ -3035,13 +4103,22 @@ function renderMessages(){
    const lat=Number(loc.latitude),lon=Number(loc.longitude),live=m.messageType==='live_location';
    content=`<div class="location-card" ${live&&loc.share_id?`data-share-id="${escapeHTML(loc.share_id)}"`:''}><div class="location-symbol">📍</div><div class="location-info"><b>${live?'Lokasi langsung':'Lokasi saat ini'}</b><div class="muted" data-location-coords>${Number.isFinite(lat)&&Number.isFinite(lon)?lat.toFixed(5)+', '+lon.toFixed(5):'Koordinat tidak tersedia'}</div>${live?`<div class="muted" data-live-status>${escapeHTML(loc.status==='stopped'?'Berbagi lokasi berakhir':'Lokasi terakhir dibagikan')}</div>`:''}<button data-location-map onclick="openMapLocation(${Number.isFinite(lat)?lat:'null'},${Number.isFinite(lon)?lon:'null'})">Lihat Lokasi</button>${live&&m.mine&&loc.share_id&&loc.status!=='stopped'?`<button data-stop-share style="background:#b93838;margin-left:4px" onclick="stopLiveLocationSharing('${escapeHTML(loc.share_id)}')">Berhenti Berbagi</button>`:''}</div></div>`;
   }else content=escapeHTML(parsedReply.text);
+  const isGroupMessage=String(currentChat||'').startsWith('group:');
   let orderAssignment='';
-  if(currentChat.startsWith('group:')&&m.orderData){const g=readStore('cs_groups',[]).find(x=>String(x.id)===String(currentChat).slice(6));const users=allKnownUsers().filter(u=>(g?.members||[]).includes(u.id));orderAssignment=`<div style="margin-top:10px;padding-top:9px;border-top:1px solid #dce6f2"><b style="font-size:12px">Yang melayani pesanan</b><select style="width:100%;margin-top:6px;padding:9px;border:1px solid #dce6f2;border-radius:9px;background:#fff" onchange="assignGroupOrder('${escapeHTML(m.id)}',this.value)"><option value="">Pilih anggota grup</option>${users.map(u=>`<option value="${escapeHTML(u.id)}" ${m.orderData.assignedTo===u.id?'selected':''}>${escapeHTML(u.name)}</option>`).join('')}</select></div>`;}
   const orderText=String(m.text||m.body||'');
   const isSalesOrder=/^\s*(PESANAN BARU|PESANAN GABUNGAN)\b/i.test(orderText);
+  if(isGroupMessage&&isSalesOrder){
+   const gid=String(currentChat).slice(6);const g=remoteGroups.find(x=>String(x.id)===gid)||readStore('cs_groups',[]).find(x=>String(x.id)===gid);
+   const members=(g?.members||[]).map(code=>{const u=[...remoteUsers,...allKnownUsers(),...friends].find(x=>String(x.id||'').toUpperCase()===String(code).toUpperCase());return {code:String(code),name:u?.name||String(code)};});
+   const assignments=arr.filter(x=>String(x.text||x.body||'').startsWith('PETUGAS_PESANAN:'+String(m.id)+'\n'));
+   const latest=assignments[assignments.length-1];const assignmentText=String(latest?.text||latest?.body||'');const codeMatch=assignmentText.match(/(?:^|\n)CODE:([^\n]+)/);const nameMatch=assignmentText.match(/(?:^|\n)NAMA:([^\n]+)/);const selectedCode=codeMatch?.[1]||'';const selectedName=nameMatch?.[1]||'';
+   orderAssignment=`<div style="margin-top:9px;padding-top:8px;border-top:1px solid #dce6f2;position:relative"><label style="display:block;font-size:11px;font-weight:700;color:#52677d">Nama Pelayan Pesanan</label><button type="button" aria-label="Pilih nama pelayan pesanan" onclick="toggleGroupAssigneeMenu('${escapeHTML(m.id)}',this)" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:5px;padding:6px 9px;border:1px solid #dce6f2;border-radius:8px;background:#fff;color:#17324d;font-size:12px;text-align:left"><span style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${selectedName?escapeHTML(selectedName):'Pilih anggota grup'}</span><span style="font-size:10px">▾</span></button><div id="groupAssigneeMenu_${escapeHTML(m.id)}" style="display:none;position:absolute;left:0;top:100%;z-index:30;width:min(220px,75vw);max-height:170px;overflow-y:auto;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 5px 16px #10243b25;padding:4px">${members.map(u=>`<button type="button" onclick="chooseGroupAssignee('${escapeHTML(m.id)}','${escapeHTML(u.code)}')" style="display:block;width:100%;padding:8px 9px;border:0;border-radius:6px;background:${selectedCode.toUpperCase()===u.code.toUpperCase()?'#eaf3ff':'#fff'};color:#17324d;text-align:left;font-size:12px">${escapeHTML(u.name)}</button>`).join('')||'<div style="padding:8px;font-size:12px;color:#52677d">Belum ada anggota grup.</div>'}</div><div style="font-size:11px;color:#52677d;margin-top:4px">${selectedName?'Pelayan: '+escapeHTML(selectedName):'Belum dipilih'}</div></div>`;
+  }
   const shareOrderButton=(isSalesOrder&&!m.mine)?`<button type="button" class="soft" style="display:block;width:100%;margin-top:10px;border:1px solid #cbdced;background:#f4f8ff;color:#174a83" onclick="shareOrderMessage('${escapeHTML(m.id)}')">↗ Bagikan Pesanan</button>`:'';
-  const replyButton=`<button type="button" class="message-reply-btn" onclick="startReply('${escapeHTML(m.id)}')">↩ Balas</button>`;
-  return `<div class="bubble ${m.mine?'mine':''}">${currentChat.startsWith('group:')?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${replyQuote}${content}${orderAssignment}${shareOrderButton}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span>${replyButton}</div>`;
+  const groupTools=`<div class="group-message-tools"><button type="button" class="group-message-more" aria-label="Menu pesan" title="Menu pesan" onclick="openGroupMessageMenu('${escapeHTML(m.id)}',this)">⋮</button></div>`;
+  const bubbleMarkup=`<div class="bubble ${m.mine?'mine':''}" data-message-id="${escapeHTML(m.id||'')}">${groupTools}${isGroupMessage?`<b>${escapeHTML(m.author|| (m.mine?'Saya':'Anggota'))}<br></b>`:''}${replyQuote}${content}${orderAssignment}${shareOrderButton}<span class="message-time">${escapeHTML(formatTime(m.createdAt||m.created_at||Date.now()))}</span></div>`;
+  if(isGroupMessage)return `<div class="group-message-stack ${m.mine?'mine':''}"><div class="group-message-line">${bubbleMarkup}</div>${renderGroupReactionChips(m.id)}</div>`;
+  return bubbleMarkup;
  }).join('');
  // Pakai kembali node foto yang sudah tampil agar gambar lama tetap stabil.
  if(messagesEl&&previousLoadedImages.size){messagesEl.querySelectorAll('.chat-image-wrap[data-message-id]').forEach(newWrap=>{
@@ -3109,9 +4186,20 @@ async function sendMessage(){
  const replyPrefix=activeReplyTarget?'[[CS_REPLY:'+encodeURIComponent(activeReplyTarget.author+': '+activeReplyTarget.label)+']]\n':'';
  const v=replyPrefix+typedValue;
  if(String(currentChat).startsWith('group:')){
-  const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);
-  arr.push({id:'local_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),text:v,mine:true,author:profile.name||'Saya',createdAt:new Date().toISOString(),messageType:'text'});
-  saveStore('cs_messages',messagesByFriend);input.value='';resizeInput(input);cancelReply();renderMessages();return;
+  let groupId=String(currentChat).slice(6);const sendButton=document.querySelector('.send');if(sendButton)sendButton.disabled=true;
+  try{
+   await getVerifiedChatSession();
+   const localGroup=readStore('cs_groups',[]).find(g=>String(g.id)===groupId)||null;
+   groupId=await resolveRemoteGroupId(groupId,localGroup);
+   currentChat='group:'+groupId;activeGroupId=groupId;
+   const {data,error}=await supabaseClient.from('cs_messages').insert({conversation_id:groupId,sender_id:supabaseAuthUser.id,body:v,message_type:'text'}).select('id,conversation_id,sender_id,body,message_type,created_at').single();
+   if(error)throw error;
+   input.value='';resizeInput(input);cancelReply();
+   const arr=messagesByFriend[currentChat]||(messagesByFriend[currentChat]=[]);if(data&&!arr.some(m=>String(m.id)===String(data.id)))arr.push({id:data.id,text:data.body,mine:true,author:profile.name||'Saya',createdAt:data.created_at,messageType:data.message_type});
+   saveStore('cs_messages',messagesByFriend);renderMessages();await refreshRemoteGroupMessages(groupId,true);await refreshRemoteGroups();
+  }catch(e){console.error('Pesan grup gagal dikirim:',e);alert('Pesan grup belum terkirim. Pastikan akun ini anggota grup dan SQL fitur grup sudah dijalankan. '+(e?.message||String(e)));}
+  finally{if(sendButton)sendButton.disabled=false;}
+  return;
  }
  if(approval&&chatStates[currentChat]!=='accepted'&&!(messagesByFriend[currentChat]||[]).some(m=>m.mine)){
   alert('Pengaturan persetujuan chat aktif. Percakapan dengan orang baru perlu disetujui terlebih dahulu.');return;
@@ -3256,9 +4344,8 @@ async function copyChatInviteLink(){
  try{
   if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);}
   else{const ta=document.createElement('textarea');ta.value=link;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(!ok)throw new Error('Browser tidak mengizinkan penyalinan otomatis.');}
-  $('inviteLinkStatus').textContent='Link khusus chat berhasil disalin: '+link;
   alert('Link khusus chat berhasil disalin. Pendaftar baru akan diarahkan ke percakapan dengan akun kamu.');
- }catch(e){$('inviteLinkStatus').textContent='Salin link ini secara manual: '+link;alert('Link belum dapat disalin otomatis. Salin link berikut secara manual:\n'+link);}
+ }catch(e){alert('Link belum dapat disalin otomatis. Salin link berikut secara manual:\n'+link);}
 }
 function handleEnter(e){
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}
@@ -3311,6 +4398,7 @@ renderChatList();
   if(localStorage.getItem('cs_registered')==='true'){
    await syncProfileToSupabase();
    await refreshRemoteChatInbox(true);
+   await refreshRemoteGroups();
    applyInviteOnlyInterface();
    if(isInviteOnlyAccount()){const target=restrictedInviterCode();if(target)await openInviterChat(target);else openPage('chatList','CHAT',true);}
    else if(inviteAccountCode)await openInviterChat(inviteAccountCode);
@@ -3336,5 +4424,31 @@ renderChatList();
 })();
 </script>
 <div id="menuImageLightbox" class="menu-image-lightbox" role="dialog" aria-modal="true" aria-label="Gambar menu diperbesar" aria-hidden="true" onclick="closeMenuImageLightbox()"><button type="button" class="menu-image-lightbox-close" aria-label="Tutup gambar" onclick="event.stopPropagation();closeMenuImageLightbox()">×</button><img id="menuImageLightboxImage" alt="Gambar menu" onclick="event.stopPropagation()"></div>
+
+<script>
+/* Deteksi keyboard virtual tanpa menaikkan navigasi bawah atau kolom input chat. */
+(function(){
+ let fullHeight=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);
+ const root=document.documentElement;
+ function updateKeyboardLayout(){
+  const vv=window.visualViewport;
+  fullHeight=Math.max(fullHeight,window.innerHeight||0,document.documentElement.clientHeight||0);
+  root.style.setProperty('--chat-layout-full-height',fullHeight+'px');
+  let keyboardHeight=0;
+  if(vv){
+   keyboardHeight=Math.max(0,fullHeight-(vv.height||fullHeight)-(vv.offsetTop||0));
+   if(keyboardHeight<90)keyboardHeight=0;
+  }
+  root.style.setProperty('--keyboard-overlay-height',keyboardHeight+'px');
+ }
+ window.addEventListener('resize',updateKeyboardLayout,{passive:true});
+ window.addEventListener('orientationchange',()=>setTimeout(()=>{fullHeight=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);updateKeyboardLayout();},250),{passive:true});
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',updateKeyboardLayout,{passive:true});window.visualViewport.addEventListener('scroll',updateKeyboardLayout,{passive:true});}
+ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,[contenteditable="true"]'))updateKeyboardLayout();});
+ document.addEventListener('focusout',()=>setTimeout(updateKeyboardLayout,180));
+ updateKeyboardLayout();
+})();
+</script>
+
 </body>
  </html>
