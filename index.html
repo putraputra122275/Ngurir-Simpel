@@ -260,6 +260,63 @@ body.invite-only .chat-layout{height:var(--chat-layout-full-height,100dvh)!impor
 .account-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:3px 0 8px}
 .account-activity-tabs button{min-width:0;padding:7px 2px;border-radius:8px;background:#f2f6fc;color:#52657d;font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px}
 .account-activity-tabs button.active{background:#e1edff;color:#246bc1;font-weight:bold}
+
+/* ===== ROYAL COBALT DESIGN SYSTEM — visual-only layer ===== */
+:root{
+  --rc-navy:#102653;
+  --rc-cobalt:#1649A5;
+  --rc-blue:#2459C7;
+  --rc-blue-soft:#E8F0FF;
+  --rc-line:#D7E2F3;
+  --rc-text:#172B4D;
+  --rc-muted:#687B98;
+  --rc-surface:#FFFFFF;
+  --rc-page:#F3F6FC;
+}
+body{background:var(--rc-page)!important;color:var(--rc-text)!important;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif!important}
+header,#normalHeader{background:linear-gradient(115deg,#12377D 0%,#1649A5 58%,#2864CF 100%)!important;color:#fff!important;border-bottom:0!important;box-shadow:0 4px 16px #10265320!important}
+header h1,header h2,header h3,header strong,header .page-title,header button:not(.danger){color:#fff!important}
+header .back{color:#fff!important}
+main{background:transparent!important}
+.card{background:#fff!important;border:1px solid var(--rc-line)!important;border-radius:17px!important;box-shadow:0 3px 12px #17366b08!important}
+.setting{background:#fff!important;border:1px solid var(--rc-line)!important;border-radius:14px!important;color:var(--rc-text)!important;box-shadow:0 2px 8px #17366b07!important;transition:transform .16s ease,box-shadow .16s ease}
+.setting:active,.card:active{box-shadow:0 4px 14px #17366b12!important}
+.setting-icon{background:linear-gradient(145deg,#EAF1FF,#D9E6FF)!important;color:var(--rc-cobalt)!important;border-radius:11px!important}
+.primary,button.primary,.group-secret-composer button,.group-action-primary{background:linear-gradient(120deg,#1649A5,#2864CF)!important;color:#fff!important;border:0!important;border-radius:11px!important;box-shadow:0 4px 10px #1649A526!important;font-weight:700!important}
+.soft,.sales-button{background:#E8F0FF!important;color:#17499E!important;border:1px solid #D8E5FF!important;border-radius:10px!important}
+.dots{background:#E8F0FF!important;color:#1649A5!important}
+.avatar{background:linear-gradient(145deg,#DCE8FF,#C8DAFF)!important;color:#1649A5!important;border:1px solid #C7D8FA!important}
+.muted{color:var(--rc-muted)!important}
+input,textarea,select{border-color:#CFDAEB!important;border-radius:11px!important;color:var(--rc-text)!important;outline-color:#2459C7!important}
+input:focus,textarea:focus,select:focus{border-color:#2459C7!important;box-shadow:0 0 0 3px #2459C71A!important}
+.dropdown{border-color:var(--rc-line)!important;border-radius:13px!important;box-shadow:0 12px 28px #10265320!important;overflow:hidden}
+.dropdown button:hover{background:#EDF3FF!important;color:#1649A5!important}
+.bottom,#bottomNav{background:#fff!important;border-top:1px solid #D7E2F3!important;box-shadow:0 -5px 18px #1026530B!important;backdrop-filter:blur(14px)}
+.bottom button,#bottomNav button{color:#71819B!important}
+.bottom button.active,#bottomNav button.active{color:#1649A5!important;font-weight:800!important}
+.bottom button.active span,#bottomNav button.active span{filter:drop-shadow(0 2px 4px #1649A52B)}
+.chat-layout{background:var(--rc-page)!important}
+.chat-profile{background:#fff!important;border:1px solid var(--rc-line)!important;border-radius:16px!important;box-shadow:0 3px 12px #17366b08!important}
+.messages{background:var(--rc-page)!important}
+.bubble{background:#fff!important;border-color:#D9E3F1!important;border-radius:16px 16px 16px 5px!important;box-shadow:0 2px 5px #10265308!important}
+.bubble.mine{background:#DCE8FF!important;border-color:#D0DFFF!important;border-radius:16px 16px 5px 16px!important;color:#142B52!important}
+.composer{background:#fff!important;border-top:1px solid var(--rc-line)!important}
+.composer input,.composer textarea{background:#F7F9FD!important;border:1px solid #D7E2F3!important}
+.reply-preview{background:#EAF1FF!important;border-left-color:#2459C7!important}
+.post-actions button{color:#315DA7!important}
+.post-actions button.active{color:#1649A5!important}
+.account-activity-tabs button{background:#F0F4FB!important;color:#526782!important;border:1px solid #E1E8F3!important;border-radius:10px!important}
+.account-activity-tabs button.active{background:#1649A5!important;color:#fff!important;border-color:#1649A5!important}
+.group-action-sheet{border-color:#D7E2F3!important;border-radius:18px!important;box-shadow:0 16px 44px #10265326!important}
+.group-action-head button,.group-secret-peer-chip{background:#EAF1FF!important;color:#17499E!important;border-color:#D7E4FB!important}
+.group-action-row{color:#172B4D!important}
+.group-action-row:hover,.group-action-row:active{background:#EDF3FF!important}
+.group-secret-bubble.mine{background:#DCE8FF!important}
+.group-secret-composer input{border-color:#D1DDF0!important}
+hr{border-color:#E1E8F3!important}
+button:focus-visible,[role="button"]:focus-visible{outline:3px solid #79A6FF!important;outline-offset:2px!important}
+@media(prefers-reduced-motion:no-preference){.setting,.primary,.soft,.sales-button,.dots{transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}}
+
 </style>
 </head>
 <body>
@@ -3734,6 +3791,7 @@ async function assignGroupOrder(messageId,userCode){
  const g=remoteGroups.find(x=>String(x.id)===gid)||readStore('cs_groups',[]).find(x=>String(x.id)===gid);
  const order=(messagesByFriend[chatId]||[]).find(m=>String(m.id)===String(messageId));
  if(!order||!/^\s*(PESANAN BARU|PESANAN GABUNGAN)\b/i.test(String(order.text||order.body||'')))return;
+ if(order.mine){alert('Pembuat pesanan hanya dapat melihat nama pelayan. Anggota grup lain yang memilih petugas.');renderMessages();return;}
  if(code&&(!g||(g.members||[]).every(m=>String(m).toUpperCase()!==code.toUpperCase()))){alert('Petugas harus merupakan anggota grup ini.');renderMessages();return;}
  const u=[...remoteUsers,...allKnownUsers(),...friends].find(x=>String(x.id||'').toUpperCase()===code.toUpperCase());
  const name=code?(u?.name||code):'';
@@ -4112,7 +4170,10 @@ function renderMessages(){
    const members=(g?.members||[]).map(code=>{const u=[...remoteUsers,...allKnownUsers(),...friends].find(x=>String(x.id||'').toUpperCase()===String(code).toUpperCase());return {code:String(code),name:u?.name||String(code)};});
    const assignments=arr.filter(x=>String(x.text||x.body||'').startsWith('PETUGAS_PESANAN:'+String(m.id)+'\n'));
    const latest=assignments[assignments.length-1];const assignmentText=String(latest?.text||latest?.body||'');const codeMatch=assignmentText.match(/(?:^|\n)CODE:([^\n]+)/);const nameMatch=assignmentText.match(/(?:^|\n)NAMA:([^\n]+)/);const selectedCode=codeMatch?.[1]||'';const selectedName=nameMatch?.[1]||'';
-   orderAssignment=`<div style="margin-top:9px;padding-top:8px;border-top:1px solid #dce6f2;position:relative"><label style="display:block;font-size:11px;font-weight:700;color:#52677d">Nama Pelayan Pesanan</label><button type="button" aria-label="Pilih nama pelayan pesanan" onclick="toggleGroupAssigneeMenu('${escapeHTML(m.id)}',this)" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:5px;padding:6px 9px;border:1px solid #dce6f2;border-radius:8px;background:#fff;color:#17324d;font-size:12px;text-align:left"><span style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${selectedName?escapeHTML(selectedName):'Pilih anggota grup'}</span><span style="font-size:10px">▾</span></button><div id="groupAssigneeMenu_${escapeHTML(m.id)}" style="display:none;position:absolute;left:0;top:100%;z-index:30;width:min(220px,75vw);max-height:170px;overflow-y:auto;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 5px 16px #10243b25;padding:4px">${members.map(u=>`<button type="button" onclick="chooseGroupAssignee('${escapeHTML(m.id)}','${escapeHTML(u.code)}')" style="display:block;width:100%;padding:8px 9px;border:0;border-radius:6px;background:${selectedCode.toUpperCase()===u.code.toUpperCase()?'#eaf3ff':'#fff'};color:#17324d;text-align:left;font-size:12px">${escapeHTML(u.name)}</button>`).join('')||'<div style="padding:8px;font-size:12px;color:#52677d">Belum ada anggota grup.</div>'}</div><div style="font-size:11px;color:#52677d;margin-top:4px">${selectedName?'Pelayan: '+escapeHTML(selectedName):'Belum dipilih'}</div></div>`;
+   const assigneeControl=m.mine
+    ? `<div style="display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:5px;padding:6px 9px;border:1px solid #dce6f2;border-radius:8px;background:#f4f7fb;color:#52677d;font-size:12px"><span style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${selectedName?escapeHTML(selectedName):'Menunggu anggota grup memilih'}</span></div>`
+    : `<button type="button" aria-label="Pilih nama pelayan pesanan" onclick="toggleGroupAssigneeMenu('${escapeHTML(m.id)}',this)" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:5px;padding:6px 9px;border:1px solid #dce6f2;border-radius:8px;background:#fff;color:#17324d;font-size:12px;text-align:left"><span style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${selectedName?escapeHTML(selectedName):'Pilih anggota grup'}</span><span style="font-size:10px">▾</span></button><div id="groupAssigneeMenu_${escapeHTML(m.id)}" style="display:none;position:absolute;left:0;top:100%;z-index:30;width:min(220px,75vw);max-height:170px;overflow-y:auto;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 5px 16px #10243b25;padding:4px">${members.map(u=>`<button type="button" onclick="chooseGroupAssignee('${escapeHTML(m.id)}','${escapeHTML(u.code)}')" style="display:block;width:100%;padding:8px 9px;border:0;border-radius:6px;background:${selectedCode.toUpperCase()===u.code.toUpperCase()?'#eaf3ff':'#fff'};color:#17324d;text-align:left;font-size:12px">${escapeHTML(u.name)}</button>`).join('')||'<div style="padding:8px;font-size:12px;color:#52677d">Belum ada anggota grup.</div>'}</div>`;
+   orderAssignment=`<div style="margin-top:9px;padding-top:8px;border-top:1px solid #dce6f2;position:relative"><label style="display:block;font-size:11px;font-weight:700;color:#52677d">Nama Pelayan Pesanan</label>${assigneeControl}<div style="font-size:11px;color:#52677d;margin-top:4px">${selectedName?'Pelayan: '+escapeHTML(selectedName):(m.mine?'Menunggu dipilih anggota grup':'Belum dipilih')}</div></div>`;
   }
   const shareOrderButton=(isSalesOrder&&!m.mine)?`<button type="button" class="soft" style="display:block;width:100%;margin-top:10px;border:1px solid #cbdced;background:#f4f8ff;color:#174a83" onclick="shareOrderMessage('${escapeHTML(m.id)}')">↗ Bagikan Pesanan</button>`:'';
   const groupTools=`<div class="group-message-tools"><button type="button" class="group-message-more" aria-label="Menu pesan" title="Menu pesan" onclick="openGroupMessageMenu('${escapeHTML(m.id)}',this)">⋮</button></div>`;
@@ -4451,4 +4512,4 @@ renderChatList();
 </script>
 
 </body>
- </html>
+     </html>
