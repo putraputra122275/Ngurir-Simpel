@@ -262,6 +262,45 @@ body.invite-only .chat-layout{height:var(--chat-layout-full-height,100dvh)!impor
 .account-activity-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:3px 0 8px}
 .account-activity-tabs button{min-width:0;padding:7px 2px;border-radius:8px;background:#f2f6fc;color:#52657d;font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px}
 .account-activity-tabs button.active{background:#e1edff;color:#246bc1;font-weight:bold}
+
+
+/* Cegah halaman bergeser ke kiri/kanan saat membuka tab Chat.
+   Gulir halaman hanya secara vertikal; elemen chat tetap mengikuti lebar layar. */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+#normalMain,#chatScreen,.chat-layout,.messages{max-width:100%;min-width:0;overflow-x:hidden}
+#chatScreen{width:100%;}
+
+/* Perbaikan keyboard chat pribadi dan grup:
+   navigasi bawah tetap di dasar layar (di belakang keyboard),
+   sedangkan kolom pesan dan tombol Kirim berada tepat di atas keyboard. */
+html,body{--keyboard-overlay-height:0px}
+#bottomNav,.bottom{
+  bottom:calc(0px - var(--keyboard-overlay-height,0px))!important;
+}
+body.cs-keyboard-open #chatScreen .composer{
+  position:fixed!important;
+  left:0!important;right:0!important;
+  bottom:var(--keyboard-overlay-height,0px)!important;
+  z-index:10020!important;
+  box-sizing:border-box!important;
+  padding-bottom:10px!important;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
+}
+body.cs-keyboard-open #chatScreen .chat-layout{
+  height:calc(var(--chat-layout-full-height,100dvh) - 125px)!important;
+}
+body.cs-keyboard-open #chatScreen .messages{
+  padding-bottom:80px!important;
+  scroll-padding-bottom:90px!important;
+}
+body.cs-keyboard-open #chatScreen .composer textarea{
+  max-height:100px!important;
+  min-height:40px!important;
+}
+body.cs-keyboard-open #chatScreen .composer .send{
+  flex-shrink:0!important;
+}
+
 </style>
 </head>
 <body>
@@ -748,11 +787,74 @@ async function registerChatNotificationServiceWorker(){
   return chatNotificationServiceWorkerRegistration;
  }catch(e){console.warn('Service Worker notifikasi belum dapat didaftarkan:',e);throw e;}
 }
+// Kunci publik VAPID digunakan browser untuk mendaftarkan perangkat Push.
+const CHAT_PUSH_VAPID_PUBLIC_KEY='BIK-KyhdaRD-rKAkVlsOwnJ4zb-HW4h5OA_GRV9xMEt7Z2FuRDuEQKoMsJt_h-xvjKwJNgxz359dmELZLByLYhA';
+function chatUrlBase64ToUint8Array(base64String){
+ const padding='='.repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+ const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function saveChatPushSubscription(){
+ if(!supabaseClient)await initSupabase();
+ await getVerifiedChatSession();
+ if(!supabaseAuthUser?.id)throw new Error('Sesi akun belum tersedia. Masuk kembali lalu coba lagi.');
+ const registration=chatNotificationServiceWorkerRegistration||await registerChatNotificationServiceWorker();
+ if(!registration?.pushManager)throw new Error('Browser ini belum mendukung Push Notification.');
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription){
+  subscription=await registration.pushManager.subscribe({
+   userVisibleOnly:true,
+   applicationServerKey:chatUrlBase64ToUint8Array(CHAT_PUSH_VAPID_PUBLIC_KEY)
+  });
+ }
+ const json=subscription.toJSON();
+ const {error}=await supabaseClient.from('cs_push_subscriptions').upsert({
+  user_id:supabaseAuthUser.id,
+  endpoint:subscription.endpoint,
+  subscription:json,
+  updated_at:new Date().toISOString()
+ },{onConflict:'user_id,endpoint'});
+ if(error)throw error;
+ return subscription;
+}
+async function openConversationFromPush(conversationId){
+ const id=String(conversationId||'').trim();if(!id)return;
+ try{
+  await getVerifiedChatSession();
+  const {data:conversation,error}=await supabaseClient.from('cs_conversations').select('id,kind').eq('id',id).maybeSingle();
+  if(error)throw error;
+  if(!conversation)throw new Error('Percakapan tidak ditemukan.');
+  if(String(conversation.kind||'').toLowerCase()==='group'){
+   await refreshRemoteGroups();
+   await openGroupChat(id);
+  }else{
+   const {data:members,error:membersError}=await supabaseClient.from('cs_conversation_members').select('user_id').eq('conversation_id',id);
+   if(membersError)throw membersError;
+   const peer=(members||[]).find(m=>String(m.user_id)!==String(supabaseAuthUser.id));
+   if(!peer)throw new Error('Anggota percakapan tidak ditemukan.');
+   const {data:peerProfile,error:profileError}=await supabaseClient.from('cs_profiles').select('account_code,display_name').eq('id',peer.user_id).maybeSingle();
+   if(profileError)throw profileError;
+   const code=String(peerProfile?.account_code||'');
+   if(!code)throw new Error('ID akun pengirim belum tersedia.');
+   await refreshRemoteChatInbox(true);
+   await refreshRemoteDirectories();
+   openChatById(code);
+  }
+ }catch(e){console.warn('Tidak dapat membuka percakapan dari notifikasi:',e);showAppToast('Percakapan dari notifikasi belum dapat dibuka. Buka Chat Saya lalu pilih percakapannya.');}
+}
+async function handlePendingPushConversation(){
+ const params=new URLSearchParams(window.location.search);
+ const id=params.get('openConversation');if(!id)return;
+ params.delete('openConversation');
+ const next=window.location.pathname+(params.toString()?'?'+params.toString():'')+window.location.hash;
+ try{history.replaceState({},'',next);}catch(e){}
+ await openConversationFromPush(id);
+}
 function updateChatNotificationStatus(){
  const el=$('chatNotificationStatus');if(!el)return;
  if(!window.isSecureContext){el.textContent='Buka aplikasi melalui HTTPS di browser yang mendukung notifikasi.';return;}
  if(!('Notification' in window)){el.textContent='Browser/pratinjau ini tidak mendukung notifikasi web. Coba Google Chrome melalui HTTPS.';return;}
- el.textContent=Notification.permission==='granted'?'Izin notifikasi aktif. Pesan masuk dapat memberi notifikasi saat halaman aktif; notifikasi saat situs benar-benar ditutup memerlukan layanan Push server.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
+ el.textContent=Notification.permission==='granted'?'Izin browser aktif. Tekan untuk mendaftarkan perangkat ke layanan Push.':Notification.permission==='denied'?'Izin ditolak. Ubah izin situs di pengaturan browser.':'Tekan untuk meminta izin notifikasi.';
 }
 async function enableChatNotifications(){
  if(!window.isSecureContext){alert('Buka Chat Saya melalui alamat HTTPS di Google Chrome. Pratinjau Acode mungkin tidak mendukung notifikasi.');updateChatNotificationStatus();return;}
@@ -760,10 +862,20 @@ async function enableChatNotifications(){
  try{
   const permission=await Notification.requestPermission();
   if(permission==='granted'&&('serviceWorker' in navigator)){
-   try{await registerChatNotificationServiceWorker();}catch(swError){console.warn('Notifikasi Service Worker belum siap:',swError);}
+   try{
+    await registerChatNotificationServiceWorker();
+    await saveChatPushSubscription();
+    updateChatNotificationStatus();
+    showAppToast('Perangkat berhasil didaftarkan untuk Push Notification.');
+   }catch(pushError){
+    console.warn('Pendaftaran Push Notification belum selesai:',pushError);
+    updateChatNotificationStatus();
+    showAppToast('Izin aktif, tetapi pendaftaran Push belum selesai. Pastikan SQL tabel cs_push_subscriptions sudah dijalankan dan akun sudah masuk.');
+   }
+  }else{
+   updateChatNotificationStatus();
+   showAppToast('Notifikasi belum diizinkan. Aktifkan izin notifikasi pada pengaturan situs.');
   }
-  updateChatNotificationStatus();
-  showAppToast(permission==='granted'?'Izin notifikasi berhasil diaktifkan. Notifikasi saat halaman berjalan siap digunakan; notifikasi saat situs ditutup memerlukan konfigurasi Push server.':'Izin notifikasi belum diaktifkan.');
  }catch(e){console.warn('Permintaan izin notifikasi gagal:',e);showAppToast('Izin notifikasi tidak dapat diminta dari tampilan ini. Buka di Google Chrome melalui HTTPS.');}
 }
 async function showIncomingChatNotification(title,body,tag){
@@ -4500,6 +4612,7 @@ renderChatList();
    await refreshRemoteChatInbox(true);
    await refreshRemoteGroups();
    applyInviteOnlyInterface();
+   await handlePendingPushConversation();
    if(isInviteOnlyAccount()){const target=restrictedInviterCode();if(target)await openInviterChat(target);else openPage('chatList','CHAT',true);}
    else if(inviteAccountCode)await openInviterChat(inviteAccountCode);
   }else await refreshRemoteDirectories();
@@ -4540,6 +4653,7 @@ renderChatList();
    if(keyboardHeight<90)keyboardHeight=0;
   }
   root.style.setProperty('--keyboard-overlay-height',keyboardHeight+'px');
+  document.body.classList.toggle('cs-keyboard-open',keyboardHeight>90);
  }
  window.addEventListener('resize',updateKeyboardLayout,{passive:true});
  window.addEventListener('orientationchange',()=>setTimeout(()=>{fullHeight=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0);updateKeyboardLayout();},250),{passive:true});
@@ -4551,4 +4665,4 @@ renderChatList();
 </script>
 
 </body>
-       </html>
+ </html>
