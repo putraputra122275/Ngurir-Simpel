@@ -3489,7 +3489,7 @@ async function viewSales(){
  if(isInviteOnlyAccount()){const target=restrictedInviterCode();friend=[...remoteUsers,...allKnownUsers(),...friends].find(u=>String(u.id||'').trim().toUpperCase()===target)||friend;if(!target||!friend||String(friend.id||'').trim().toUpperCase()!==target){alert('Usaha yang dapat dilihat hanya milik orang yang mengirimkan link.');return;}if(String(currentChatFriendId||'').trim().toUpperCase()!==target){openInviterChat(target);return;}}
  if(!friend||!friend.id){alert('ID akun teman tidak ditemukan. Tutup chat lalu buka kembali dari daftar Chat.');return;}
  selectedSalesOwnerCode=String(friend.id).trim().toUpperCase();activeSalesRegion='';loadSalesCart();openPage('salesPlaces','MULAI MEMESAN');$('salesPlacesContent').innerHTML='<div class="card muted">Memuat tempat jualan...</div>';
- try{const [places,ownerType]=await Promise.all([fetchShoppingPlaces(selectedSalesOwnerCode),getAccountTypeByCode(selectedSalesOwnerCode)]);if(ownerType==='pelanggan'){alert('Akun ini terdaftar sebagai Pelanggan dan tidak memiliki tempat jualan.');leaveChat();return;}selectedSalesOwnerType=ownerType;if(ownerType==='penjual'&&places.length>=1){await openSalesPlace(places[0].id);return;}renderSalesPlaces(places,friend.name||selectedSalesOwnerCode,isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'');}
+ try{const [places,ownerType]=await Promise.all([fetchShoppingPlaces(selectedSalesOwnerCode),getAccountTypeByCode(selectedSalesOwnerCode)]);if(ownerType==='pelanggan'){alert('Akun ini terdaftar sebagai Pelanggan dan tidak memiliki tempat jualan.');leaveChat();return;}selectedSalesOwnerType=ownerType;renderSalesPlaces(places,friend.name||selectedSalesOwnerCode,isInviteOnlyAccount()?'<button class="soft" style="width:100%;margin-bottom:10px" onclick="returnToInviterChat()">← Kembali ke chat</button>':'');}
  catch(e){$('salesPlacesContent').innerHTML='<div class="card">Tempat jualan belum dapat dimuat dari Supabase.<p class="muted">'+escapeHTML(e?.message||String(e))+'</p><button class="soft" onclick="viewSales()">Coba Lagi</button></div>';}
 }
 async function openGroupBusiness(groupId){
@@ -4679,4 +4679,4 @@ renderChatList();
 </script>
 
 </body>
-     </html>
+ </html>
